@@ -382,6 +382,18 @@ body.rail .compose .lb{display:none}
   .mid-tabs button{padding:12px 2px 9px}
   .right-tabs button{font-size:13px}
 }
+.side-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 18px 4px}
+.tbl-wrap{margin:0 28px 18px 92px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.tbl-wrap h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+table.tbl{border-collapse:collapse;width:100%;font-size:13.5px}
+table.tbl th{text-align:left;color:var(--muted);font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tbl td{border-bottom:1px solid var(--line);padding:2px}
+table.tbl input{border:0;background:none;width:100%;min-width:76px;padding:6px;font:inherit;color:var(--ink)}
+table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
+.tbl-del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+.area-sel{border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:9px 12px;font:inherit;font-size:13.5px}
+.tpl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:900px){.tbl-wrap{margin:0 10px 12px 44px}}
 /* mobile polish: no overflow, petite rows stay petite */
 @media(max-width:900px){
   html,body{overflow-x:hidden;max-width:100vw}
@@ -509,6 +521,11 @@ body.rail .compose .lb{display:none}
               </button>
             </div>
             <div class="convert-row" id="convertRowNew" hidden></div>
+            <div class="tpl-row" id="tplRow">
+              <button type="button" class="btn-ghost" data-tpl="money">＋ Money table</button>
+              <button type="button" class="btn-ghost" data-tpl="invest">＋ Investment table</button>
+              <button type="button" class="btn-ghost" data-tpl="property">＋ Property table</button>
+            </div>
           </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
@@ -592,6 +609,11 @@ body.rail .compose .lb{display:none}
                 <button class="btn-blue" type="submit" style="padding:10px 20px">Add</button>
               </form>
             </div>
+            <div class="tbl-wrap" id="tblWrap" hidden>
+              <h4 id="tblTitle">Table</h4>
+              <div id="tblBody"></div>
+              <button type="button" class="btn-ghost" id="tblAdd" style="margin-top:8px;padding:7px 14px">＋ Add row</button>
+            </div>
           </div>
           <div class="ed-below">
             <div id="doneRow" hidden>
@@ -602,6 +624,7 @@ body.rail .compose .lb{display:none}
             <div class="convert-row" id="convertRow" hidden></div>
             <div class="dump-actions" style="margin-top:0">
               <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
+              <select class="area-sel" id="areaSel" aria-label="Life area"></select>
               <button class="btn-ghost" id="archiveBtn" type="button">Archive</button>
               <button class="btn-ghost" id="restoreBtn" type="button" hidden>Restore</button>
               <span class="dump-hint">Autosaves as you type</span>
@@ -632,17 +655,44 @@ body.rail .compose .lb{display:none}
   var CATS = [
     { id:"all", label:"All", icon:"inbox" },
     { id:"pinned", label:"Pinned", icon:"push_pin" },
-    { id:"note", label:"Notes", icon:"sticky_note_2" },
-    { id:"todo", label:"Todos", icon:"check_circle" },
-    { id:"idea", label:"Ideas", icon:"lightbulb" },
-    { id:"project", label:"Projects", icon:"folder" },
-    { id:"decision", label:"Decisions", icon:"balance" },
-    { id:"learning", label:"Learnings", icon:"school" },
-    { id:"question", label:"Questions", icon:"help" },
     { id:"done", label:"Done", icon:"task_alt" },
     { id:"archive", label:"Archive", icon:"archive" },
     { id:"trash", label:"Trash", icon:"delete" }
   ];
+  var AREAS=[
+    {id:"career",label:"Career",icon:"work"},
+    {id:"money",label:"Money",icon:"payments"},
+    {id:"invest",label:"Investments",icon:"trending_up"},
+    {id:"property",label:"Real Estate",icon:"home"},
+    {id:"health",label:"Health",icon:"favorite"},
+    {id:"family",label:"Family",icon:"family_restroom"},
+    {id:"learning",label:"Learning",icon:"school"}
+  ];
+  var areaFilter="";
+  var AREA_WORDS={
+    career:/\b(job|career|interview|resume|director|manager|promotion|work|boss|salary|linkedin)\b/,
+    invest:/\b(stock|stocks|share|shares|invest|investment|etf|rrsp|tfsa|rolex|watch|gold|crypto|bitcoin|condor|option|options|spy)\b/,
+    property:/\b(house|property|mortgage|rent|tenant|townhouse|condo|real estate|property tax)\b/,
+    money:/\b(bank|money|bill|pay|payment|budget|debt|loan|retirement|tax|insurance|account)\b/,
+    health:/\b(doctor|health|gym|weight|sleep|medicine|heart|blood|dentist|run|walk)\b/,
+    family:/\b(wife|daughter|son|family|mom|dad|mother|father|birthday|kids|school)\b/,
+    learning:/\b(learn|learning|course|book|study|read|class|certification)\b/
+  };
+  function areaOf(n){
+    if(n.area) return n.area;
+    var t=(n.title+" "+n.body).toLowerCase();
+    var order=["invest","property","career","money","health","family","learning"];
+    for(var i=0;i<order.length;i++) if(AREA_WORDS[order[i]].test(t)) return order[i];
+    return "";
+  }
+  var TABLE_TPLS={
+    money:{title:"Money tracker",area:"money",cols:["Account / bill","Amount","Due","Notes"],
+      rows:[["","","",""],["","","",""]]},
+    invest:{title:"Investment tracker",area:"invest",cols:["Item","Paid","Now","Horizon","Notes"],
+      rows:[["","","","",""],["","","","",""]]},
+    property:{title:"Property tracker",area:"property",cols:["Property","Mortgage","Property tax","Rent","Notes"],
+      rows:[["","","","",""],["","","","",""]]}
+  };
 
   var TEMPLATES = {
     idea:"Idea:\nWhy it matters:\nFirst small step:\n",
@@ -738,6 +788,7 @@ body.rail .compose .lb{display:none}
     if(category==="pinned" && !n.pinned) return false;
     if(category==="done" && !isDone(n)) return false;
     if(TYPES[category] && n.type!==category) return false;
+    if(areaFilter && areaOf(n)!==areaFilter) return false;
     if(category==="archive") return queryMatch(n);
     if(group==="starred" && !n.pinned) return false;
     if(group==="recent"){
@@ -843,11 +894,22 @@ body.rail .compose .lb{display:none}
 
   /* ---------- left categories + middle list ---------- */
   function renderCats(){
-    $("catList").innerHTML = CATS.map(function(c){
-      return '<button type="button" class="cat" data-cat="'+c.id+'" aria-pressed="'+(category===c.id)+'">'
+    function catBtn(c){
+      return '<button type="button" class="cat" data-cat="'+c.id+'" aria-pressed="'+(!areaFilter&&category===c.id)+'">'
         + '<span class="ms">'+c.icon+'</span><span class="lb">'+c.label+'</span>'
         + '<span class="n">'+countFor(c.id)+'</span></button>';
-    }).join("");
+    }
+    $("catList").innerHTML =
+      CATS.slice(0,2).map(catBtn).join("")
+      + '<div class="side-label">Life</div>'
+      + AREAS.map(function(a){
+          var cnt=state.notes.filter(function(n){return !n.trashed&&!n.archived&&areaOf(n)===a.id;}).length;
+          return '<button type="button" class="cat" data-area="'+a.id+'" aria-pressed="'+(areaFilter===a.id)+'">'
+            + '<span class="ms">'+a.icon+'</span><span class="lb">'+a.label+'</span>'
+            + '<span class="n">'+cnt+'</span></button>';
+        }).join("")
+      + '<div class="side-label">Done</div>'
+      + CATS.slice(2).map(catBtn).join("");
   }
   function checkedList(){ return Object.keys(checkedIds).filter(function(id){return checkedIds[id]&&noteById(id);}); }
   function renderMass(){
@@ -908,8 +970,13 @@ body.rail .compose .lb{display:none}
     renderList(); renderEditor();
   }
   $("catList").addEventListener("click",function(e){
+    var ab=e.target.closest("button[data-area]");
+    if(ab){ areaFilter=areaFilter===ab.dataset.area?"":ab.dataset.area;
+      category="all"; checkedIds={}; massArmed=false;
+      document.body.classList.remove("drawer"); syncSelection();
+      if(window.innerWidth<=900) setMobileView("list"); return; }
     var b=e.target.closest("button[data-cat]"); if(!b) return;
-    category=b.dataset.cat; checkedIds={}; massArmed=false;
+    areaFilter=""; category=b.dataset.cat; checkedIds={}; massArmed=false;
     document.body.classList.remove("drawer"); syncSelection();
     if(window.innerWidth<=900) setMobileView("list");
   });
@@ -1062,7 +1129,9 @@ body.rail .compose .lb{display:none}
     $("convertRow").hidden=!converts.length;
     $("convertRow").innerHTML=converts.map(function(c){
       return '<button type="button" class="btn-ghost" data-convert="'+c[0]+'">'+c[1]+'</button>'; }).join("");
-    renderSubtasks(n);
+    renderSubtasks(n); renderTable(n);
+    $("areaSel").innerHTML='<option value="">Area: auto'+(areaOf(n)?" ("+areaOf(n)+")":"")+'</option>'
+      +AREAS.map(function(a){return '<option value="'+a.id+'"'+(n.area===a.id?" selected":"")+'>'+a.label+'</option>';}).join("");
     $("doneRow").hidden=n.type!=="todo";
     $("doneBtn").setAttribute("aria-pressed",n.done?"true":"false");
     $("doneLabel").textContent=n.done?"Done — tap to reopen":"Mark done";
@@ -1074,6 +1143,44 @@ body.rail .compose .lb{display:none}
     $("edMeta").textContent=TYPES[n.type]+" · edited "+when(n.updated)+" · "+words
       +(words===1?" word":" words")+" · autosaved";
   }
+  function renderTable(n){
+    var w=$("tblWrap");
+    if(!n.table){ w.hidden=true; return; }
+    w.hidden=false; $("tblTitle").textContent=n.table.title||"Table";
+    $("tblBody").innerHTML='<table class="tbl"><tr>'
+      + n.table.cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join("")+'<th></th></tr>'
+      + n.table.rows.map(function(r,ri){
+          return '<tr>'+r.map(function(cell,ci){
+            return '<td><input data-tbl="'+ri+':'+ci+'" value="'+esc(cell)+'" aria-label="'+esc(n.table.cols[ci])+'" /></td>';
+          }).join("")+'<td><button type="button" class="tbl-del" data-tbldel="'+ri+'" aria-label="Delete row">×</button></td></tr>';
+        }).join("")+'</table>';
+  }
+  $("tblBody").addEventListener("input",function(e){
+    var inp=e.target.closest("input[data-tbl]"); if(!inp) return;
+    var n=noteById(selectedId); if(!n||!n.table) return;
+    var parts=inp.dataset.tbl.split(":");
+    n.table.rows[+parts[0]][+parts[1]]=inp.value; n.updated=Date.now(); save();
+  });
+  $("tblBody").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-tbldel]"); if(!b) return;
+    var n=noteById(selectedId); if(!n||!n.table) return;
+    n.table.rows.splice(+b.dataset.tbldel,1); touch(n);
+  });
+  $("tblAdd").addEventListener("click",function(){
+    var n=noteById(selectedId); if(!n||!n.table) return;
+    n.table.rows.push(n.table.cols.map(function(){return "";})); touch(n);
+  });
+  $("areaSel").addEventListener("change",function(){
+    var n=noteById(selectedId); if(!n) return;
+    n.area=this.value; touch(n); toast("Area saved");
+  });
+  $("tplRow").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-tpl]"); if(!b) return;
+    var t=TABLE_TPLS[b.dataset.tpl];
+    var n=addNote("note",t.title,"");
+    n.area=t.area; n.table=JSON.parse(JSON.stringify(t));
+    save(); openItem(n.id); toast(t.title+" created");
+  });
   function touch(n){ n.updated=Date.now(); save(); renderList(); renderEditor(); }
   function addNote(type,title,body){
     if(!body&&TEMPLATES[type]) body=TEMPLATES[type];
