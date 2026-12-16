@@ -142,7 +142,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .undo-row button{width:100%;border:1px dashed var(--muted);border-radius:12px;padding:10px;color:var(--muted);font-weight:500}
 
 /* item editor */
-.ed-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px clamp(18px,4vw,44px) 36px;display:flex;flex-direction:column}
+.ed-scroll{flex:1;min-height:0;overflow-y:auto;padding:22px clamp(18px,4vw,44px);display:flex;flex-direction:column}
+.ed-scroll h2{font-size:24px;font-weight:400;margin:0 0 4px}
+.ed-scroll .sub{color:var(--muted);margin:0 0 18px}
 .type-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;background:var(--surface2);
   border-radius:14px;padding:3px;margin-bottom:14px;flex:none}
 .type-nav button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 1px 6px;
@@ -251,7 +253,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .right-tabs button[data-tab="ai"] .ms{color:#7b1fa2}
 .right-tabs button[data-tab="item"] .ms{color:#0b57d0}
 .dump-type-nav{grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:14px;flex:none}
-.dump-type-nav button[data-type="auto"] .ms{color:#7b1fa2}
+.type-nav button[data-type="auto"] .ms{color:#7b1fa2}
 /* notebook page, Apple Notes feel */
 .notebook{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;
   background:#fffdf6;border:1px solid #eadfc4;border-radius:18px;
@@ -259,17 +261,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .notebook:before{content:"";position:absolute;top:0;bottom:0;left:54px;width:1px;
   background:rgba(217,48,37,.28)}
 .notebook-date{text-align:center;color:#8a7a55;font-size:12.5px;font-weight:500;padding:14px 16px 2px}
-#dumpInput{flex:1;min-height:240px;border:0;border-radius:0;background-color:transparent;
+#dumpInput,#edBody{flex:1;min-height:240px;border:0;border-radius:0;background-color:transparent;
   background-image:linear-gradient(transparent 31px,rgba(11,87,208,.13) 32px);
   background-size:100% 32px;background-attachment:local;
   padding:6px 30px 24px 72px;font-size:17px;line-height:32px;resize:none;width:100%}
-#dumpInput:focus{outline:none;border:0;box-shadow:none}
+#dumpInput:focus,#edBody:focus{outline:none;border:0;box-shadow:none}
+.notebook #edTitle{border:0;background:transparent;width:100%;padding:2px 30px 0 72px;
+  font-size:21px;font-weight:600;line-height:32px;color:inherit}
+.notebook #edTitle:focus{outline:none}
+.ed-below{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 @media(prefers-color-scheme:dark){
   .notebook{background:#24231c;border-color:#3d3a2c}
   .notebook-date{color:#b3a67f}
-  #dumpInput{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
+  #dumpInput,#edBody{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
 }
-@media(max-width:900px){#dumpInput{padding-left:66px}.notebook:before{left:48px}}
+@media(max-width:900px){#dumpInput,#edBody{padding-left:66px}.notebook #edTitle{padding-left:66px}.notebook:before{left:48px}}
 /* tablet: icon rail */
 @media(max-width:1180px){
   .cols{grid-template-columns:76px minmax(340px,440px) minmax(0,1fr)}
@@ -428,7 +434,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
       <div class="tab-panel" id="panelItem" hidden>
         <div class="ed-scroll" id="edScroll">
-          <nav class="type-nav" id="edType" aria-label="Item type">
+          <h2 id="edHeading">Item</h2>
+          <p class="sub" id="edMeta"></p>
+          <nav class="type-nav dump-type-nav" id="edType" aria-label="Item type">
+            <button type="button" data-type="auto" aria-pressed="false" title="Let the tool decide the type"><span class="ms">auto_awesome</span><span class="lb">Auto</span></button>
             <button type="button" data-type="note" aria-pressed="false"><span class="ms">sticky_note_2</span><span class="lb">Note</span></button>
             <button type="button" data-type="todo" aria-pressed="false"><span class="ms">check_circle</span><span class="lb">Todo</span></button>
             <button type="button" data-type="idea" aria-pressed="false"><span class="ms">lightbulb</span><span class="lb">Idea</span></button>
@@ -437,29 +446,33 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
             <button type="button" data-type="learning" aria-pressed="false"><span class="ms">school</span><span class="lb">Learn</span></button>
             <button type="button" data-type="question" aria-pressed="false"><span class="ms">help</span><span class="lb">Ask</span></button>
           </nav>
-          <div class="ed-tools">
-            <button class="tool" id="pinBtn" type="button" aria-pressed="false"><span class="ms">push_pin</span>Pin</button>
-            <span class="spacer"></span>
-            <button class="tool danger" id="deleteBtn" type="button"><span class="ms">delete</span>Delete</button>
+          <div class="notebook">
+            <div class="notebook-date" id="edDate"></div>
+            <input id="edTitle" type="text" placeholder="Title" aria-label="Title" autocomplete="off" />
+            <textarea id="edBody" placeholder="Write it out… autosaves as you type." aria-label="Body"></textarea>
           </div>
-          <input id="edTitle" type="text" placeholder="Title" aria-label="Title" autocomplete="off" />
-          <div class="ed-meta" id="edMeta"></div>
-          <div id="doneRow" hidden>
-            <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
-              <span class="ring">✓</span><span id="doneLabel">Mark done</span>
-            </button>
+          <div class="ed-below">
+            <div id="doneRow" hidden>
+              <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
+                <span class="ring">✓</span><span id="doneLabel">Mark done</span>
+              </button>
+            </div>
+            <div class="convert-row" id="convertRow" hidden></div>
+            <div class="subtasks" id="subtaskWrap" hidden>
+              <h4>Subtasks</h4>
+              <div class="sub-meta" id="subMeta"></div>
+              <div id="subList"></div>
+              <form class="sub-add" id="subAddForm">
+                <input id="subInput" type="text" placeholder="Add a subtask, press Enter" autocomplete="off" aria-label="Add a subtask" />
+                <button class="btn-blue" type="submit" style="padding:10px 20px">Add</button>
+              </form>
+            </div>
+            <div class="dump-actions" style="margin-top:0">
+              <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
+              <span class="dump-hint">Autosaves as you type</span>
+              <button class="btn-ghost" id="deleteBtn" type="button" style="margin-left:auto;color:var(--danger)">Delete</button>
+            </div>
           </div>
-          <div class="convert-row" id="convertRow" hidden></div>
-          <div class="subtasks" id="subtaskWrap" hidden>
-            <h4>Subtasks</h4>
-            <div class="sub-meta" id="subMeta"></div>
-            <div id="subList"></div>
-            <form class="sub-add" id="subAddForm">
-              <input id="subInput" type="text" placeholder="Add a subtask, press Enter" autocomplete="off" aria-label="Add a subtask" />
-              <button class="btn-blue" type="submit" style="padding:10px 20px">Add</button>
-            </form>
-          </div>
-          <textarea id="edBody" placeholder="Write it out… autosaves as you type." aria-label="Body"></textarea>
         </div>
       </div>
     </section>
@@ -712,6 +725,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     Array.prototype.forEach.call($("edType").children,function(b){
       b.setAttribute("aria-pressed",b.dataset.type===n.type?"true":"false"); });
     $("pinBtn").setAttribute("aria-pressed",n.pinned?"true":"false");
+    $("pinBtn").textContent=n.pinned?"📌 Pinned":"📌 Pin";
     $("edBody").placeholder=PLACEHOLDERS[n.type]||PLACEHOLDERS.note;
     var converts={question:[["learning","Answered → Learning"],["decision","Decided → Decision"]],
                   idea:[["project","Start → Project"]],todo:[["project","Bigger → Project"]]}[n.type]||[];
@@ -723,6 +737,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     $("doneBtn").setAttribute("aria-pressed",n.done?"true":"false");
     $("doneLabel").textContent=n.done?"Done — tap to reopen":"Mark done";
     var words=(n.title+" "+n.body).trim().split(/\s+/).filter(Boolean).length;
+    $("edHeading").textContent=n.title||"Item";
+    $("edDate").textContent=new Date(n.created).toLocaleDateString(undefined,
+      {weekday:"long",month:"long",day:"numeric",year:"numeric"});
     $("edMeta").textContent=TYPES[n.type]+" · edited "+when(n.updated)+" · "+words
       +(words===1?" word":" words")+" · autosaved";
   }
@@ -742,7 +759,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   $("edType").addEventListener("click",function(e){
     var b=e.target.closest("button[data-type]"), n=noteById(selectedId);
     if(!b||!n) return;
-    n.type=b.dataset.type; if(n.type!=="todo") n.done=false;
+    n.type=b.dataset.type==="auto"
+      ? localOneItem((n.title+"\n"+n.body).trim())[0].type : b.dataset.type;
+    if(n.type!=="todo") n.done=false;
+    if(b.dataset.type==="auto") toast("Auto picked: "+TYPES[n.type]);
     if(!n.body.trim()&&TEMPLATES[n.type]) n.body=TEMPLATES[n.type];
     touch(n);
   });
