@@ -246,6 +246,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cat[data-cat="idea"] .ms{color:#b06000}.cat[data-cat="project"] .ms{color:#7b1fa2}
 .cat[data-cat="decision"] .ms{color:#c2185b}.cat[data-cat="learning"] .ms{color:#00838f}
 .cat[data-cat="question"] .ms{color:#3949ab}.cat[data-cat="done"] .ms{color:#5f6368}
+.mid-tabs button[data-group="today"] .ms{color:#c2185b}
 .mid-tabs button[data-group="all"] .ms{color:#0b57d0}
 .mid-tabs button[data-group="starred"] .ms{color:#f9ab00}
 .mid-tabs button[data-group="recent"] .ms{color:#00838f}
@@ -306,6 +307,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .mic-btn.listening{background:var(--danger);color:#fff;border-color:var(--danger);animation:micpulse 1.2s infinite}
 @keyframes micpulse{50%{opacity:.65}}
 .voice-lang{border:1px solid var(--line);border-radius:999px;padding:7px 8px;background:var(--surface);color:var(--muted);font:inherit;font-size:13px}
+.rank-no{font-weight:800;color:var(--muted);width:16px;text-align:center;flex:none;font-size:12.5px}
+.row.top3{background:var(--blue-soft)}
+.row.top3 .rank-no{color:var(--blue)}
+.rank-score{font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.rank-btn{border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 5px;flex:none;border-radius:6px}
+.rank-btn:hover{background:var(--hover);color:var(--ink)}
+.rank-btn.up{color:var(--blue);font-weight:700}
+.cut-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11.5px;padding:8px 14px 4px}
+.cut-line:before,.cut-line:after{content:"";flex:1;border-top:1px dashed var(--line)}
 .row-actions{display:flex;flex-direction:column;gap:2px;flex:none;opacity:0;transition:opacity .15s}
 .row:hover .row-actions,.row.sel .row-actions{opacity:1}
 .row-actions button{padding:5px;border-radius:50%;color:var(--muted);display:flex}
@@ -404,7 +414,8 @@ body.rail .compose .lb{display:none}
     <!-- MIDDLE: items -->
     <section class="panel mid" aria-label="Items">
       <div class="mid-tabs" id="midTabs" role="tablist">
-        <button type="button" data-group="all" aria-pressed="true"><span class="ms">inbox</span><span class="lb">All</span></button>
+        <button type="button" data-group="today" aria-pressed="true"><span class="ms">today</span><span class="lb" title="Ranked top 3">Today</span></button>
+        <button type="button" data-group="all" aria-pressed="false"><span class="ms">inbox</span><span class="lb">All</span></button>
         <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
         <button type="button" data-group="recent" aria-pressed="false"><span class="ms">schedule</span><span class="lb" title="Touched today">Recent</span></button>
         <button type="button" data-group="open" aria-pressed="false"><span class="ms">pending_actions</span><span class="lb" title="Unfinished todos, projects and questions">Open</span></button>
@@ -614,7 +625,7 @@ body.rail .compose .lb{display:none}
 
   var state = load();
   var selectedId = state.notes.length ? state.notes[0].id : null;
-  var category = "all", group = "all", query = "", aiCtx = "open";
+  var category = "all", group = "today", query = "", aiCtx = "open";
   var busy = false, organizing = false, checkedIds = {}, lastCheckIndex = -1, massArmed = false, dumpType = "auto", newSubtasks = [], newDone = false, deleteArmed = false, lastUndo = null, lastEditorId = null;
 
   function load(){
@@ -659,7 +670,28 @@ body.rail .compose .lb{display:none}
     if(n.type==="project"){ var p=progressOf(n); return p.total>0 && p.done===p.total; }
     return !!n.done;
   }
-  function sorted(){ return state.notes.slice().sort(function(a,b){
+  function rankOf(n){
+    var base={project:40,todo:35,question:30,decision:18,idea:14,note:10,learning:6};
+    var score=base[n.type]||10, why=[];
+    if(n.pinned){score+=25;why.push("starred");}
+    var text=(n.title+" "+n.body).toLowerCase();
+    if(/\b(today|tomorrow|urgent|asap|deadline|due)\b/.test(text)){score+=28;why.push("deadline");}
+    else if(/\b(dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov) \d{1,2}\b/.test(text)){score+=18;why.push("dated");}
+    if(/\b(bank|money|pay|bill|mortgage|price|cost|\$)\b/.test(text)){score+=10;why.push("money");}
+    if(/\b(call|send|reply|waiting|ask)\b/.test(text)){score+=6;why.push("people waiting");}
+    var days=Math.floor((Date.now()-n.created)/86400000);
+    if(days>=1&&!isDone(n)){var age=Math.min(15,days*3);score+=age;why.push("waiting "+days+"d");}
+    if(n.type==="project"){var pr=progressOf(n);
+      if(pr.total&&pr.done>0){score+=8;why.push(pr.done+"/"+pr.total+" done");}}
+    score+=n.rankAdj||0;
+    if(isDone(n))score-=60;
+    return {score:Math.max(0,Math.min(100,Math.round(score))),
+      why:why.slice(0,2).join(" · ")||TYPES[n.type].toLowerCase()};
+  }
+  function sorted(){
+    if(group==="today") return state.notes.slice().sort(function(a,b){
+      return rankOf(b).score-rankOf(a).score; });
+    return state.notes.slice().sort(function(a,b){
     if(a.pinned!==b.pinned) return a.pinned?-1:1;
     if(isDone(a)!==isDone(b)) return isDone(a)?1:-1;
     return b.updated-a.updated; }); }
@@ -675,6 +707,10 @@ body.rail .compose .lb{display:none}
     if(group==="recent"){
       var d=new Date(); d.setHours(0,0,0,0);
       if(n.updated<d.getTime()) return false;
+    }
+    if(group==="today"){
+      var openT=["todo","project","question"].indexOf(n.type)!==-1;
+      if(!openT || isDone(n)) return false;
     }
     if(group==="open"){
       var openType=["todo","project","question"].indexOf(n.type)!==-1;
@@ -808,15 +844,23 @@ body.rail .compose .lb{display:none}
     el.innerHTML=items.map(function(n,idx){
       var p=progressOf(n), done=isDone(n);
       var snip=n.body.replace(/\s+/g," ").trim();
-      return '<div class="row'+(n.id===selectedId?" sel":"")+(checkedIds[n.id]?" checked":"")+(done?" done":"")+'" data-id="'+n.id+'" data-idx="'+idx+'" role="button" tabindex="0">'
+      var rk=group==="today"?rankOf(n):null;
+      return (group==="today"&&idx===3?'<div class="cut-line">tucked away</div>':'')
+        + '<div class="row'+(n.id===selectedId?" sel":"")+(checkedIds[n.id]?" checked":"")+(done?" done":"")+(group==="today"&&idx<3?" top3":"")+'" data-id="'+n.id+'" data-idx="'+idx+'" role="button" tabindex="0">'
+        + (rk?'<span class="rank-no">'+(idx+1)+'</span>':'')
         + '<label class="row-check" title="Select"><input type="checkbox" data-check="'+n.id+'" '+(checkedIds[n.id]?"checked":"")+' aria-label="Select item" /></label>'
         + '<button type="button" class="star'+(n.pinned?" on":"")+'" data-pin="'+n.id+'" aria-label="Pin"><span class="ms">star</span></button>'
         + '<div class="row-main">'
         + '<span class="row-title">'+esc(n.title||"Untitled")+'</span>'
-        + '<span class="row-snip">'+esc(snip)+'</span>'
-        + '<span class="chip chip-'+n.type+'">'+TYPES[n.type]
-        + (n.type==="project"&&p.total?" "+p.done+"/"+p.total:"")+(done?" · done":"")+'</span>'
-        + '<span class="row-time">'+when(n.updated)+'</span></div>'
+        + (rk
+          ? '<span class="row-snip">'+esc(rk.why)+'</span>'
+            + '<span class="rank-score">'+rk.score+'</span>'
+            + '<button type="button" class="rank-btn up" data-rankup="'+n.id+'" title="Today" aria-label="Rank up">↑</button>'
+            + '<button type="button" class="rank-btn" data-rankdown="'+n.id+'" title="Later" aria-label="Rank down">↓</button></div>'
+          : '<span class="row-snip">'+esc(snip)+'</span>'
+            + '<span class="chip chip-'+n.type+'">'+TYPES[n.type]
+            + (n.type==="project"&&p.total?" "+p.done+"/"+p.total:"")+(done?" · done":"")+'</span>'
+            + '<span class="row-time">'+when(n.updated)+'</span></div>')
         + '</div>';
     }).join("");
   }
@@ -882,6 +926,12 @@ body.rail .compose .lb{display:none}
       return;
     }
     if(e.target.closest(".row-check")) return;
+    var ru=e.target.closest("button[data-rankup]"), rd=e.target.closest("button[data-rankdown]");
+    if(ru||rd){
+      var rn=noteById((ru||rd).dataset.rankup||(ru||rd).dataset.rankdown);
+      if(rn){ rn.rankAdj=(rn.rankAdj||0)+(ru?15:-15); save(); renderList(); }
+      return;
+    }
     var pin=e.target.closest("button[data-pin]");
     if(pin){
       var pn=noteById(pin.dataset.pin);
@@ -1207,7 +1257,7 @@ body.rail .compose .lb{display:none}
       return counts[t]+" "+TYPES[t]+(counts[t]>1?"s":""); }).join(", ");
     category="all"; group="all"; query=""; $("searchInput").value="";
     Array.prototype.forEach.call($("midTabs").children,function(x){
-      x.setAttribute("aria-pressed",x.dataset.group==="all"?"true":"false"); });
+      x.setAttribute("aria-pressed",x.dataset.group==="today"?"true":"false"); });
     if(created.length) selectedId=created[0].id;
     renderList(); renderEditor();
     dumpType="auto"; newSubtasks=[]; newDone=false; $("dumpTitle").value="";
