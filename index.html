@@ -281,6 +281,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   font-size:21px;font-weight:600;line-height:32px;color:inherit}
 .notebook #edTitle:focus,.notebook #dumpTitle:focus{outline:none}
 .ed-below{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.notebook .subtasks{background:transparent;border:0;border-top:1px dashed rgba(138,122,85,.45);
+  border-radius:0;margin:0 26px 14px 66px;padding:10px 4px 4px;max-height:46%;overflow-y:auto;flex:none}
+.notebook .subtasks h4{margin:0 0 2px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#8a7a55}
+.notebook .sub-add input{background:rgba(255,255,255,.55)}
+body.rail .cols{grid-template-columns:76px minmax(400px,520px) minmax(0,1fr)}
+body.rail .side .cat{justify-content:center;padding:0;border-radius:999px}
+body.rail .cat .lb,body.rail .cat .n,body.rail .side-label,body.rail .side-foot{display:none}
+body.rail .compose{padding:16px;border-radius:16px}
+body.rail .compose .lb{display:none}
+@media(max-width:900px){.notebook .subtasks{margin-left:60px;margin-right:16px}
+  body.rail .cols{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-color-scheme:dark){
   .notebook{background:#24231c;border-color:#3d3a2c}
   .notebook-date{color:#b3a67f}
@@ -394,14 +405,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
             <div class="notebook-date" id="dumpDate"></div>
             <input id="dumpTitle" type="text" placeholder="Title (optional)" aria-label="Title" autocomplete="off" />
             <textarea id="dumpInput" placeholder="call bank tomorrow&#10;idea for a receipt app&#10;why is the build failing?&#10;decided to go with Gemini…" aria-label="Brain dump"></textarea>
-          </div>
-          <div class="ed-below">
-            <div id="doneRowNew" hidden>
-              <button class="done-toggle" id="doneBtnNew" type="button" aria-pressed="false">
-                <span class="ring">✓</span><span id="doneLabelNew">Mark done</span>
-              </button>
-            </div>
-            <div class="convert-row" id="convertRowNew" hidden></div>
             <div class="subtasks" id="subtaskWrapNew" hidden>
               <h4>Subtasks</h4>
               <div class="sub-meta" id="subMetaNew"></div>
@@ -411,6 +414,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
                 <button class="btn-blue" id="subAddNew" type="button" style="padding:10px 20px">Add</button>
               </div>
             </div>
+          </div>
+          <div class="ed-below">
+            <div id="doneRowNew" hidden>
+              <button class="done-toggle" id="doneBtnNew" type="button" aria-pressed="false">
+                <span class="ring">✓</span><span id="doneLabelNew">Mark done</span>
+              </button>
+            </div>
+            <div class="convert-row" id="convertRowNew" hidden></div>
           </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
@@ -479,14 +490,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
             <div class="notebook-date" id="edDate"></div>
             <input id="edTitle" type="text" placeholder="Title" aria-label="Title" autocomplete="off" />
             <textarea id="edBody" placeholder="Write it out… autosaves as you type." aria-label="Body"></textarea>
-          </div>
-          <div class="ed-below">
-            <div id="doneRow" hidden>
-              <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
-                <span class="ring">✓</span><span id="doneLabel">Mark done</span>
-              </button>
-            </div>
-            <div class="convert-row" id="convertRow" hidden></div>
             <div class="subtasks" id="subtaskWrap" hidden>
               <h4>Subtasks</h4>
               <div class="sub-meta" id="subMeta"></div>
@@ -496,6 +499,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
                 <button class="btn-blue" type="submit" style="padding:10px 20px">Add</button>
               </form>
             </div>
+          </div>
+          <div class="ed-below">
+            <div id="doneRow" hidden>
+              <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
+                <span class="ring">✓</span><span id="doneLabel">Mark done</span>
+              </button>
+            </div>
+            <div class="convert-row" id="convertRow" hidden></div>
             <div class="dump-actions" style="margin-top:0">
               <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
               <span class="dump-hint">Autosaves as you type</span>
@@ -538,14 +549,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
   var TEMPLATES = {
     idea:"Idea:\nWhy it matters:\nFirst small step:\n",
-    project:"Why:\nDone when:\n",
+    project:"Write the goal…",
     decision:"Decision:\nWhy:\nRevisit if:\n",
     learning:"Learned:\nExample:\nUse when:\n",
     question:"Question:\nAsk:\nAnswer:\n"
   };
   var PLACEHOLDERS = {
     note:"Write it out… autosaves as you type.", todo:"One action. Any detail here…",
-    idea:"Idea:\nWhy it matters:\nFirst small step:", project:"Why:\nDone when:",
+    idea:"Idea:\nWhy it matters:\nFirst small step:",
     decision:"Decision:\nWhy:\nRevisit if:", learning:"Learned:\nExample:\nUse when:",
     question:"Question:\nAsk:\nAnswer:"
   };
@@ -686,7 +697,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     if(b.dataset.view==="list") setMobileView("list");
     else setRightTab(b.dataset.view);
   });
-  $("menuBtn").addEventListener("click",function(){ document.body.classList.toggle("drawer"); });
+  $("menuBtn").addEventListener("click",function(){
+    if(window.innerWidth<=900) document.body.classList.toggle("drawer");
+    else document.body.classList.toggle("rail");
+  });
   $("scrim").addEventListener("click",function(){ document.body.classList.remove("drawer"); });
   $("composeBtn").addEventListener("click",function(){
     document.body.classList.remove("drawer"); setRightTab("new"); $("dumpInput").focus();
