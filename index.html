@@ -231,9 +231,9 @@
   .sw{width:21px;height:21px;min-height:21px}
   .ed-body{padding:22px clamp(20px,5vw,54px) 36px}
   .ed-meta{margin-bottom:12px}
-  .suggest{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .suggest{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible}
   .suggest::-webkit-scrollbar{display:none}
-  .suggest button{flex:none}
+  .suggest button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;padding:7px 8px}
   .ai-head{padding:12px 14px 9px}
   /* ---------- responsive, no overflow ---------- */
   html,body{overflow-x:hidden;max-width:100%}
@@ -250,7 +250,8 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip .n{margin-left:2px}
   /* cards: text always contained */
-  .card{min-width:0;overflow:hidden}
+  .card{min-width:0;overflow:hidden;flex:none}
+  .list>*{flex:none}
   .card .top{min-width:0}
   .type-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
@@ -484,9 +485,9 @@
   };
   var FILTERS = [
     { id:"all", label:"All" }, { id:"note", label:"Notes" }, { id:"todo", label:"Todos" },
-    { id:"idea", label:"Ideas" }, { id:"project", label:"Projects" },
-    { id:"decision", label:"Decisions" }, { id:"learning", label:"Learnings" },
-    { id:"question", label:"Questions" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
+    { id:"idea", label:"Ideas" }, { id:"project", label:"Project" },
+    { id:"decision", label:"Decide" }, { id:"learning", label:"Learn" },
+    { id:"question", label:"Ask" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
   ];
 
   var state = load();
