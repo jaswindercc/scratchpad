@@ -695,6 +695,14 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     <div class="row"><span>Split into items</span>
       <button type="button" class="btn-ghost" id="setSplit" aria-pressed="false">Off</button></div>
   </div>
+  <div class="settings" id="subPanel" hidden style="left:14px;right:auto;top:auto;bottom:14px">
+    <h3 id="subPanelTitle">Subcategory</h3>
+    <div class="row"><input id="subName" type="text" placeholder="Name e.g. Stock Portfolio RRSP" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface)" /></div>
+    <div class="row"><span>Color</span><input id="subColor" type="color" value="#1a73e8" /></div>
+    <div class="row"><button type="button" class="btn-blue" id="subSave">Save</button>
+      <button type="button" class="btn-ghost" id="subDelete" style="color:var(--danger)">Delete</button>
+      <button type="button" class="btn-ghost" id="subCancel">Cancel</button></div>
+  </div>
   <nav class="tabbar" id="tabbar" aria-label="Views">
     <button type="button" data-view="list" aria-pressed="true"><span class="ms">inbox</span>List</button>
     <button type="button" data-view="new" aria-pressed="false"><span class="ms">edit_note</span>New</button>
@@ -929,30 +937,6 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   }
   function closeItem(id){
     state.notes.forEach(function(n){ if(n.goal){ n.type="goal"; delete n.goal; } });
-  function applyTheme(){
-    var t=state.theme||"system";
-    var dark=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.dataset.theme=dark?"dark":"light";
-    Array.prototype.forEach.call($("themeSeg").children,function(b){
-      b.setAttribute("aria-pressed",b.dataset.themeSet===t?"true":"false"); });
-    $("setAiSort").textContent=state.aiOrganize?"On":"Off";
-    $("setAiSort").setAttribute("aria-pressed",state.aiOrganize?"true":"false");
-    $("setSplit").textContent=state.splitDump?"On":"Off";
-    $("setSplit").setAttribute("aria-pressed",state.splitDump?"true":"false");
-  }
-  $("settingsBtn").addEventListener("click",function(e){
-    e.stopPropagation(); $("settingsPanel").hidden=!$("settingsPanel").hidden; applyTheme(); });
-  document.addEventListener("click",function(e){
-    if(!$("settingsPanel").hidden&&!e.target.closest("#settingsPanel")) $("settingsPanel").hidden=true; });
-  $("themeSeg").addEventListener("click",function(e){
-    var b=e.target.closest("[data-theme-set]"); if(!b) return;
-    state.theme=b.dataset.themeSet; save(); applyTheme(); });
-  $("setAiSort").addEventListener("click",function(){
-    state.aiOrganize=!state.aiOrganize; save(); applyTheme(); renderAiToggle(); });
-  $("setSplit").addEventListener("click",function(){
-    state.splitDump=!state.splitDump; save(); applyTheme(); renderSplitToggle(); });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
-  applyTheme();
   purgeEmpty(null);
     var wasActive=rightTab==="item"&&selectedId===id;
     state.openTabs=state.openTabs.filter(function(x){return x!==id;});
@@ -1130,30 +1114,41 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var a=e.target.closest("[data-trkarea]");
     if(a){ areaFilter=a.dataset.trkarea; renderList(); }
   });
+  var subEditId=null, subEditArea="";
+  function openSubPanel(id,area){
+    subEditId=id; subEditArea=area||"";
+    var x=id?(state.subcats||[]).filter(function(y){return y.id===id;})[0]:null;
+    $("subPanelTitle").textContent=x?"Subcategory settings":"New subcategory";
+    $("subName").value=x?x.name:"";
+    $("subColor").value=x&&/^#[0-9a-f]{6}$/i.test(x.color||"")?x.color:"#1a73e8";
+    $("subDelete").hidden=!x;
+    $("subPanel").hidden=false; $("subName").focus();
+  }
+  $("subCancel").addEventListener("click",function(){ $("subPanel").hidden=true; });
+  $("subSave").addEventListener("click",function(){
+    var nm=$("subName").value.trim(); if(!nm){ toast("Write a name first"); return; }
+    state.subcats=state.subcats||[];
+    if(subEditId){
+      var x=state.subcats.filter(function(y){return y.id===subEditId;})[0];
+      if(x){ x.name=nm; x.color=$("subColor").value; }
+    }else{
+      var sc={id:uid(),area:subEditArea,name:nm,color:$("subColor").value};
+      state.subcats.push(sc); areaFilter=sc.area; subFilter=sc.id; category="all";
+    }
+    save(); $("subPanel").hidden=true; syncSelection(); toast("Subcategory saved: "+nm);
+  });
+  $("subDelete").addEventListener("click",function(){
+    if(!subEditId) return;
+    state.subcats=(state.subcats||[]).filter(function(y){return y.id!==subEditId;});
+    state.notes.forEach(function(n){ if(n.subcat===subEditId) delete n.subcat; });
+    if(subFilter===subEditId) subFilter="";
+    save(); $("subPanel").hidden=true; syncSelection(); toast("Subcategory removed — items kept");
+  });
   $("catList").addEventListener("click",function(e){
     var add=e.target.closest("[data-addsub]");
-    if(add){ e.stopPropagation();
-      var nm=prompt("New subcategory name (e.g. Stock Portfolio RRSP):"); if(!nm||!nm.trim()) return;
-      var cols=["#1a73e8","#e65100","#2e7d32","#6a1b9a","#c2185b","#00838f"];
-      var sc={id:uid(),area:add.dataset.addsub,name:nm.trim(),
-              color:cols[(state.subcats||[]).length%cols.length]};
-      state.subcats=state.subcats||[]; state.subcats.push(sc); save();
-      areaFilter=sc.area; subFilter=sc.id; category="all"; syncSelection();
-      toast("Subcategory added: "+sc.name); return; }
+    if(add){ e.stopPropagation(); openSubPanel(null,add.dataset.addsub); return; }
     var set=e.target.closest("[data-subset]");
-    if(set){ e.stopPropagation();
-      var x=(state.subcats||[]).filter(function(y){return y.id===set.dataset.subset;})[0]; if(!x) return;
-      var act=prompt(x.name+" — type: rename / color / delete","");
-      if(!act) return; act=act.trim().toLowerCase();
-      if(act==="rename"){ var nn=prompt("New name:",x.name); if(nn&&nn.trim()) x.name=nn.trim(); }
-      else if(act==="color"){ var cc=prompt("Color (e.g. #e65100, red, blue):",x.color||"#1a73e8"); if(cc&&cc.trim()) x.color=cc.trim(); }
-      else if(act==="delete"){
-        if(!confirm("Remove subcategory \""+x.name+"\"? Items stay, only the subcategory is removed.")) return;
-        state.subcats=state.subcats.filter(function(y){return y.id!==x.id;});
-        state.notes.forEach(function(n){ if(n.subcat===x.id) delete n.subcat; });
-        if(subFilter===x.id) subFilter="";
-      } else { toast("Type rename, color or delete"); return; }
-      save(); syncSelection(); return; }
+    if(set){ e.stopPropagation(); openSubPanel(set.dataset.subset,null); return; }
     var sb=e.target.closest("button[data-sub]");
     if(sb){ var xx=(state.subcats||[]).filter(function(y){return y.id===sb.dataset.sub;})[0];
       subFilter=subFilter===sb.dataset.sub?"":sb.dataset.sub;
@@ -2004,6 +1999,30 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       e.preventDefault(); $("searchInput").focus(); } });
 
   $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  function applyTheme(){
+    var t=state.theme||"system";
+    var dark=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme=dark?"dark":"light";
+    Array.prototype.forEach.call($("themeSeg").children,function(b){
+      b.setAttribute("aria-pressed",b.dataset.themeSet===t?"true":"false"); });
+    $("setAiSort").textContent=state.aiOrganize?"On":"Off";
+    $("setAiSort").setAttribute("aria-pressed",state.aiOrganize?"true":"false");
+    $("setSplit").textContent=state.splitDump?"On":"Off";
+    $("setSplit").setAttribute("aria-pressed",state.splitDump?"true":"false");
+  }
+  $("settingsBtn").addEventListener("click",function(e){
+    e.stopPropagation(); $("settingsPanel").hidden=!$("settingsPanel").hidden; applyTheme(); });
+  document.addEventListener("click",function(e){
+    if(!$("settingsPanel").hidden&&!e.target.closest("#settingsPanel")) $("settingsPanel").hidden=true; });
+  $("themeSeg").addEventListener("click",function(e){
+    var b=e.target.closest("[data-theme-set]"); if(!b) return;
+    state.theme=b.dataset.themeSet; save(); applyTheme(); });
+  $("setAiSort").addEventListener("click",function(){
+    state.aiOrganize=!state.aiOrganize; save(); applyTheme(); renderAiToggle(); });
+  $("setSplit").addEventListener("click",function(){
+    state.splitDump=!state.splitDump; save(); applyTheme(); renderSplitToggle(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+  applyTheme();
   purgeEmpty(null);
   if(state.draft) $("dumpInput").value=state.draft;
   renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderNewExtras(); renderChat(false);
