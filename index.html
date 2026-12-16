@@ -515,6 +515,12 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             <button type="button" data-type="learning" aria-pressed="false"><span class="ms">school</span><span class="lb">Learn</span></button>
             <button type="button" data-type="question" aria-pressed="false"><span class="ms">help</span><span class="lb">Ask</span></button>
           </nav>
+            <div class="tpl-row" style="margin:0 0 12px" id="tplRow">
+              <button type="button" class="btn-blue" id="goalBtn" style="padding:10px 18px">＋ Goal</button>
+              <button type="button" class="btn-ghost" data-tpl="money">＋ Money table</button>
+              <button type="button" class="btn-ghost" data-tpl="invest">＋ Investment table</button>
+              <button type="button" class="btn-ghost" data-tpl="property">＋ Property table</button>
+            </div>
           <div class="notebook">
             <div class="notebook-date" id="dumpDate"></div>
             <input id="dumpTitle" type="text" placeholder="Title (optional)" aria-label="Title" autocomplete="off" />
@@ -536,12 +542,6 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
               </button>
             </div>
             <div class="convert-row" id="convertRowNew" hidden></div>
-            <div class="tpl-row" id="tplRow">
-              <button type="button" class="btn-ghost" id="goalBtn">＋ Goal</button>
-              <button type="button" class="btn-ghost" data-tpl="money">＋ Money table</button>
-              <button type="button" class="btn-ghost" data-tpl="invest">＋ Investment table</button>
-              <button type="button" class="btn-ghost" data-tpl="property">＋ Property table</button>
-            </div>
           </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
@@ -966,7 +966,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       var av=g.length?Math.round(g.reduce(function(t,n){return t+(n.progress||0);},0)/g.length):0;
       return '<div class="trk-row" data-trkarea="'+a.id+'"><span class="trk-name">'+a.label+'</span>'
         +'<span class="trk-bar"><span class="trk-fill" style="display:block;width:'+av+'%"></span></span>'
-        +'<span class="trk-num">'+g.length+' goals · '+av+'%</span></div>'
+        +'<span class="trk-num">'+g.length+' goals · '+av+'%</span>'
+        +'<button type="button" class="btn-ghost" data-newgoal="'+a.id+'" style="padding:5px 11px;flex:none">＋ Goal</button></div>'
         + g.map(function(n){
             return '<div class="trk-goal" data-trkgoal="'+n.id+'"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎯 '+esc(n.title||"Goal")+'</span>'
               +'<span class="chip">'+({yearly:"Yearly",semi:"6-month",monthly:"Monthly"}[n.horizon]||"Yearly")+'</span>'
@@ -1022,6 +1023,10 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   $("noteList").addEventListener("click",function(e){
     var g=e.target.closest("[data-trkgoal]");
     if(g){ openItem(g.dataset.trkgoal); return; }
+    var ng=e.target.closest("[data-newgoal]");
+    if(ng){ var gn=addNote("project","New goal","");
+      gn.goal=true; gn.horizon="yearly"; gn.progress=0; gn.area=ng.dataset.newgoal;
+      save(); openItem(gn.id); return; }
     var a=e.target.closest("[data-trkarea]");
     if(a){ areaFilter=a.dataset.trkarea; renderList(); }
   });
