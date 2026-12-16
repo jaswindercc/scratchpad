@@ -271,6 +271,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chip-idea{background:#fff3c4;color:#7a5200}.chip-project{background:#f0e2f7;color:#5e35b1}
 .chip-decision{background:#fbdce8;color:#8e1247}.chip-learning{background:#d9f0f2;color:#006064}
 .chip-question{background:#dde3fb;color:#283593}
+.chip-goal{background:#ffe0b2;color:#e65100}
 .type-nav button[data-type="note"] .ms{color:#e8710a}
 .type-nav button[data-type="todo"] .ms{color:#146c2e}
 .type-nav button[data-type="idea"] .ms{color:#b06000}
@@ -278,10 +279,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .type-nav button[data-type="decision"] .ms{color:#c2185b}
 .type-nav button[data-type="learning"] .ms{color:#00838f}
 .type-nav button[data-type="question"] .ms{color:#3949ab}
+.type-nav button[data-type="goal"] .ms{color:#e65100}
 .right-tabs button[data-tab="new"] .ms{color:#e8710a}
 .right-tabs button[data-tab="ai"] .ms{color:#7b1fa2}
 
-.dump-type-nav{grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:14px;flex:none}
+.dump-type-nav{grid-template-columns:repeat(9,minmax(0,1fr));margin-bottom:14px;flex:none}
 .type-nav button[data-type="auto"] .ms{color:#7b1fa2}
 /* notebook page, Apple Notes feel */
 .notebook{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;
@@ -512,10 +514,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             <button type="button" data-type="decision" aria-pressed="false"><span class="ms">balance</span><span class="lb">Decide</span></button>
             <button type="button" data-type="learning" aria-pressed="false"><span class="ms">school</span><span class="lb">Learn</span></button>
             <button type="button" data-type="question" aria-pressed="false"><span class="ms">help</span><span class="lb">Ask</span></button>
+            <button type="button" data-type="goal" aria-pressed="false"><span class="ms">flag</span><span class="lb">Goal</span></button>
           </nav>
-            <div class="tpl-row" style="margin:0 0 12px" id="tplRow">
-              <button type="button" class="btn-blue" id="goalBtn" style="padding:10px 18px">＋ Goal</button>
-            </div>
           <div class="notebook">
             <div class="notebook-date" id="dumpDate"></div>
             <input id="dumpTitle" type="text" placeholder="Title (optional)" aria-label="Title" autocomplete="off" />
@@ -606,6 +606,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             <button type="button" data-type="decision" aria-pressed="false"><span class="ms">balance</span><span class="lb">Decide</span></button>
             <button type="button" data-type="learning" aria-pressed="false"><span class="ms">school</span><span class="lb">Learn</span></button>
             <button type="button" data-type="question" aria-pressed="false"><span class="ms">help</span><span class="lb">Ask</span></button>
+            <button type="button" data-type="goal" aria-pressed="false"><span class="ms">flag</span><span class="lb">Goal</span></button>
           </nav>
           <div class="notebook">
             <div class="notebook-date" id="edDate"></div>
@@ -671,9 +672,9 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   "use strict";
   var STORE = "scratchpad-test-v1";
   var TYPE_ICONS = { note:"sticky_note_2", todo:"check_circle", idea:"lightbulb",
-    project:"folder", decision:"balance", learning:"school", question:"help" };
+    project:"folder", decision:"balance", learning:"school", question:"help", goal:"flag" };
   var TYPES = { note:"Note", todo:"Todo", idea:"Idea", project:"Project",
-                decision:"Decision", learning:"Learning", question:"Question" };
+                decision:"Decision", learning:"Learning", question:"Question", goal:"Goal" };
   var CATS = [
     { id:"all", label:"All", icon:"inbox" },
     { id:"pinned", label:"Pinned", icon:"push_pin" },
@@ -727,7 +728,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     note:"Write it out… autosaves as you type.", todo:"One action. Any detail here…",
     idea:"Idea:\nWhy it matters:\nFirst small step:",
     decision:"Decision:\nWhy:\nRevisit if:", learning:"Learned:\nExample:\nUse when:",
-    question:"Question:\nAsk:\nAnswer:"
+    question:"Question:\nAsk:\nAnswer:", goal:"Goal:\nWhy:\nFirst step:"
   };
 
   var state = load();
@@ -876,7 +877,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     selectedId=id; save(); renderList(); renderEditor(); setRightTab("item");
   }
   function closeItem(id){
-    purgeEmpty(null);
+    state.notes.forEach(function(n){ if(n.goal){ n.type="goal"; delete n.goal; } });
+  purgeEmpty(null);
     var wasActive=rightTab==="item"&&selectedId===id;
     state.openTabs=state.openTabs.filter(function(x){return x!==id;});
     save();
@@ -966,7 +968,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     $("massTrash").classList.toggle("armed",inTrash&&massArmed);
   }
   function renderTracker(el){
-    var goals=state.notes.filter(function(n){return n.goal&&!n.trashed&&!n.archived;});
+    var goals=state.notes.filter(function(n){return n.type==="goal"&&!n.trashed&&!n.archived;});
     var areas=areaFilter?AREAS.filter(function(a){return a.id===areaFilter;}):AREAS;
     var shown=areaFilter?goals.filter(function(n){return areaOf(n)===areaFilter;}):goals;
     var avg=shown.length?Math.round(shown.reduce(function(t,n){return t+(n.progress||0);},0)/shown.length):0;
@@ -987,7 +989,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
               +'<b>'+(n.progress||0)+'%</b></div>';
           }).join("");
     }).join("");
-    if(!shown.length) html+='<p class="sub" style="margin-top:12px">No goals yet. New tab → ＋ Goal.</p>';
+    if(!shown.length) html+='<p class="sub" style="margin-top:12px">No goals yet. New tab → Goal type.</p>';
     el.innerHTML=html+'</div>';
   }
   function renderList(){
@@ -1038,7 +1040,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(g){ openItem(g.dataset.trkgoal); return; }
     var ng=e.target.closest("[data-newgoal]");
     if(ng){ var gn=addNote("project","New goal","");
-      gn.goal=true; gn.horizon="yearly"; gn.progress=0; gn.area=ng.dataset.newgoal;
+      gn.type="goal"; gn.horizon="yearly"; gn.progress=0; gn.area=ng.dataset.newgoal;
       save(); openItem(gn.id); return; }
     var a=e.target.closest("[data-trkarea]");
     if(a){ areaFilter=a.dataset.trkarea; renderList(); }
@@ -1204,8 +1206,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     $("convertRow").innerHTML=converts.map(function(c){
       return '<button type="button" class="btn-ghost" data-convert="'+c[0]+'">'+c[1]+'</button>'; }).join("");
     renderSubtasks(n); renderTable(n);
-    $("goalRow").hidden=!n.goal;
-    if(n.goal){ $("goalHorizon").value=n.horizon||"yearly"; $("goalDue").value=n.due||"";
+    $("goalRow").hidden=n.type!=="goal";
+    if(n.type==="goal"){ $("goalHorizon").value=n.horizon||"yearly"; $("goalDue").value=n.due||"";
       $("goalProgress").value=n.progress||0; $("goalPct").textContent=(n.progress||0)+"%"; }
     $("areaSel").innerHTML='<option value="">Area: auto'+(areaOf(n)?" ("+areaOf(n)+")":"")+'</option>'
       +AREAS.map(function(a){return '<option value="'+a.id+'"'+(n.area===a.id?" selected":"")+'>'+a.label+'</option>';}).join("");
@@ -1250,12 +1252,6 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   $("areaSel").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return;
     n.area=this.value; touch(n); toast("Area saved");
-  });
-  $("goalBtn").addEventListener("click",function(){
-    var n=addNote("project","New goal","");
-    n.goal=true; n.horizon="yearly"; n.progress=0;
-    if(areaFilter) n.area=areaFilter;
-    save(); openItem(n.id); toast("Goal created — set area, horizon, progress");
   });
   $("goalHorizon").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return; n.horizon=this.value; touch(n);
@@ -1482,6 +1478,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
         counts.project=(counts.project||0)+1; return;
       }
       var n=addNote(e.type,e.title,e.body||"");
+      if(e.type==="goal"){ n.horizon="yearly"; n.progress=0; if(areaFilter) n.area=areaFilter; }
       if(e.done) n.done=true;
       if(e.type==="project"&&e.subtasks&&e.subtasks.length)
         n.subtasks=e.subtasks.map(function(t){return {id:uid(),text:t,done:false};});
@@ -1604,7 +1601,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     project:["New Project","Write the goal, add subtasks below. Simple checklist only."],
     decision:["New Decision","Decision, why, and when to revisit."],
     learning:["New Learning","What you learned, example, use when."],
-    question:["New Question","Ask it now, answer becomes Learning or Decision."]};
+    question:["New Question","Ask it now, answer becomes Learning or Decision."],
+    goal:["New Goal","Yearly, 6-month or monthly. Set due month and progress in the item."]};
   function renderNewExtras(){
     var h=NEW_HEADINGS[dumpType]||NEW_HEADINGS.auto;
     $("dumpHeading").textContent=h[0]; $("dumpSub").textContent=h[1];
