@@ -263,6 +263,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .trk-num{width:86px;flex:none;text-align:right;color:var(--muted);font-size:12.5px}
 .trk-goal{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:13.5px;cursor:pointer;border-radius:10px}
 .trk-goal:hover{background:var(--hover)}
+.cat.sub{padding-left:44px;font-size:13.5px}
+.cat .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.cat .mini{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:50%;font-size:15px;line-height:1}
+.cat .mini:hover{background:var(--hover);color:var(--text)}
+.chip-overdue{background:#fdecea;color:#b3261e;font-weight:600}
 .goal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .goal-row input[type=range]{flex:1;min-width:120px}
 .mid-tabs button[data-group="archive"] .ms{color:#5f6368}
@@ -480,7 +485,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
         <button type="button" data-group="today" aria-pressed="true"><span class="ms">today</span><span class="lb" title="Ranked top 3">Today</span></button>
         <button type="button" data-group="all" aria-pressed="false"><span class="ms">inbox</span><span class="lb">All</span></button>
         <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
-        <button type="button" data-group="tracker" aria-pressed="false"><span class="ms">monitoring</span><span class="lb" title="Goals tracker">Tracker</span></button>
+        <button type="button" data-group="tracker" aria-pressed="false"><span class="ms">monitoring</span><span class="lb" title="Goals">Goals</span></button>
       </div>
       <div class="sel-bar" id="selBar">
         <label class="row-check" title="Select all"><input type="checkbox" id="selectAll" aria-label="Select all" /></label>
@@ -648,6 +653,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             <div class="dump-actions" style="margin-top:0">
               <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
               <select class="area-sel" id="areaSel" aria-label="Life area"></select>
+              <select class="area-sel" id="subSel" aria-label="Subcategory"></select>
+              <label style="font-size:13px;color:var(--muted)">End date <input type="date" id="endDate" class="area-sel" style="padding:7px 10px" /></label>
               <button class="btn-ghost" id="archiveBtn" type="button">Archive</button>
               <button class="btn-ghost" id="restoreBtn" type="button" hidden>Restore</button>
               <span class="dump-hint">Autosaves as you type</span>
@@ -691,7 +698,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     {id:"family",label:"Family",icon:"family_restroom"},
     {id:"learning",label:"Learning",icon:"school"}
   ];
-  var areaFilter="";
+  var areaFilter="", subFilter="";
   var AREA_WORDS={
     career:/\b(job|career|interview|resume|director|manager|promotion|work|boss|salary|linkedin)\b/,
     invest:/\b(stock|stocks|share|shares|invest|investment|etf|rrsp|tfsa|rolex|watch|gold|crypto|bitcoin|condor|option|options|spy)\b/,
@@ -747,12 +754,12 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             if(!Array.isArray(n.subtasks)) n.subtasks = [];
           });
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[], uiTab:s.uiTab||"new", uiSelected:s.uiSelected||null,
+                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[], uiTab:s.uiTab||"new", uiSelected:s.uiSelected||null, subcats:Array.isArray(s.subcats)?s.subcats:[],
                    model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], uiTab:"new", uiSelected:null, model:"gemini-3.5-flash-lite" };
+    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], uiTab:"new", uiSelected:null, subcats:[], model:"gemini-3.5-flash-lite" };
   }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
   function $(id){ return document.getElementById(id); }
@@ -793,9 +800,21 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(n.type==="project"){ var p=progressOf(n); return p.total>0 && p.done===p.total; }
     return !!n.done;
   }
+  function endDays(n){
+    if(!n.endDate) return null;
+    var t=new Date(); t.setHours(0,0,0,0);
+    return Math.round((new Date(n.endDate+"T00:00:00")-t)/86400000);
+  }
   function rankOf(n){
-    var base={project:40,todo:35,question:30,decision:18,idea:14,note:10,learning:6};
+    var base={project:40,todo:35,question:30,goal:32,decision:18,idea:14,note:10,learning:6};
     var score=base[n.type]||10, why=[];
+    var ed=endDays(n);
+    if(ed!==null&&!isDone(n)){
+      if(ed<0){score+=45;why.push("⚠ overdue "+(-ed)+"d");}
+      else if(ed===0){score+=38;why.push("due today");}
+      else if(ed===1){score+=30;why.push("due tomorrow");}
+      else if(ed<=7){score+=18;why.push("due in "+ed+"d");}
+    }
     if(n.pinned){score+=25;why.push("starred");}
     var text=(n.title+" "+n.body).toLowerCase();
     if(/\b(today|tomorrow|urgent|asap|deadline|due)\b/.test(text)){score+=28;why.push("deadline");}
@@ -827,6 +846,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(category==="done" && !isDone(n)) return false;
     if(TYPES[category] && n.type!==category) return false;
     if(areaFilter && areaOf(n)!==areaFilter) return false;
+    if(subFilter && n.subcat!==subFilter) return false;
     if(category==="archive") return queryMatch(n);
     if(group==="starred" && !n.pinned) return false;
     if(group==="recent"){
@@ -834,8 +854,10 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       if(n.updated<d.getTime()) return false;
     }
     if(group==="today"){
-      var openT=["todo","project","question"].indexOf(n.type)!==-1;
-      if(!openT || isDone(n)) return false;
+      if(isDone(n)) return false;
+      var openT=["todo","project","question","goal"].indexOf(n.type)!==-1;
+      var ed2=endDays(n);
+      if(!openT && !(ed2!==null&&ed2<=7)) return false;
     }
     if(group==="open"){
       var openType=["todo","project","question"].indexOf(n.type)!==-1;
@@ -944,9 +966,18 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       + '<div class="side-label">Life</div>'
       + AREAS.map(function(a){
           var cnt=state.notes.filter(function(n){return !n.trashed&&!n.archived&&areaOf(n)===a.id;}).length;
-          return '<button type="button" class="cat" data-area="'+a.id+'" aria-pressed="'+(areaFilter===a.id)+'">'
+          var subs=(state.subcats||[]).filter(function(x){return x.area===a.id;}).map(function(x){
+            var c2=state.notes.filter(function(n){return !n.trashed&&!n.archived&&n.subcat===x.id;}).length;
+            return '<button type="button" class="cat sub" data-sub="'+x.id+'" aria-pressed="'+(subFilter===x.id)+'">'
+              + '<span class="dot" style="background:'+(x.color||"#1a73e8")+'"></span><span class="lb">'+esc(x.name)+'</span>'
+              + '<span class="n">'+c2+'</span>'
+              + '<span class="mini" data-subset="'+x.id+'" title="Subcategory settings">⚙</span></button>';
+          }).join("");
+          return '<button type="button" class="cat" data-area="'+a.id+'" aria-pressed="'+(areaFilter===a.id&&!subFilter)+'">'
             + '<span class="ms">'+a.icon+'</span><span class="lb">'+a.label+'</span>'
-            + '<span class="n">'+cnt+'</span></button>';
+            + '<span class="n">'+cnt+'</span>'
+            + '<span class="mini" data-addsub="'+a.id+'" title="Add subcategory under '+a.label+'">＋</span></button>'
+            + subs;
         }).join("")
       + '<div class="side-label">Done</div>'
       + CATS.slice(2).map(catBtn).join("");
@@ -972,7 +1003,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var areas=areaFilter?AREAS.filter(function(a){return a.id===areaFilter;}):AREAS;
     var shown=areaFilter?goals.filter(function(n){return areaOf(n)===areaFilter;}):goals;
     var avg=shown.length?Math.round(shown.reduce(function(t,n){return t+(n.progress||0);},0)/shown.length):0;
-    var html='<div class="trk"><h3>'+(areaFilter?areas[0].label+" tracker":"Life tracker")+'</h3>'
+    var html='<div class="trk"><h3>'+(areaFilter?areas[0].label+" goals":"Life goals")+'</h3>'
       +'<p class="sub">'+shown.length+' goals · '+avg+'% average progress</p>';
     html+=areas.map(function(a){
       var g=goals.filter(function(n){return areaOf(n)===a.id;});
@@ -1023,6 +1054,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             + '<button type="button" class="rank-btn up" data-rankup="'+n.id+'" title="Today" aria-label="Rank up">↑</button>'
             + '<button type="button" class="rank-btn" data-rankdown="'+n.id+'" title="Later" aria-label="Rank down">↓</button></div>'
           : '<span class="row-snip">'+esc(snip)+'</span>'
+            + (endDays(n)!==null&&endDays(n)<0&&!done?'<span class="chip chip-overdue">⚠ Overdue</span>':"")
             + '<span class="chip chip-'+n.type+'">'+TYPES[n.type]
             + (n.type==="project"&&p.total?" "+p.done+"/"+p.total:"")+(done?" · done":"")+'</span>'
             + '<span class="row-time">'+when(n.updated)+'</span></div>')
@@ -1046,13 +1078,42 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(a){ areaFilter=a.dataset.trkarea; renderList(); }
   });
   $("catList").addEventListener("click",function(e){
+    var add=e.target.closest("[data-addsub]");
+    if(add){ e.stopPropagation();
+      var nm=prompt("New subcategory name (e.g. Stock Portfolio RRSP):"); if(!nm||!nm.trim()) return;
+      var cols=["#1a73e8","#e65100","#2e7d32","#6a1b9a","#c2185b","#00838f"];
+      var sc={id:uid(),area:add.dataset.addsub,name:nm.trim(),
+              color:cols[(state.subcats||[]).length%cols.length]};
+      state.subcats=state.subcats||[]; state.subcats.push(sc); save();
+      areaFilter=sc.area; subFilter=sc.id; category="all"; syncSelection();
+      toast("Subcategory added: "+sc.name); return; }
+    var set=e.target.closest("[data-subset]");
+    if(set){ e.stopPropagation();
+      var x=(state.subcats||[]).filter(function(y){return y.id===set.dataset.subset;})[0]; if(!x) return;
+      var act=prompt(x.name+" — type: rename / color / delete","");
+      if(!act) return; act=act.trim().toLowerCase();
+      if(act==="rename"){ var nn=prompt("New name:",x.name); if(nn&&nn.trim()) x.name=nn.trim(); }
+      else if(act==="color"){ var cc=prompt("Color (e.g. #e65100, red, blue):",x.color||"#1a73e8"); if(cc&&cc.trim()) x.color=cc.trim(); }
+      else if(act==="delete"){
+        if(!confirm("Remove subcategory \""+x.name+"\"? Items stay, only the subcategory is removed.")) return;
+        state.subcats=state.subcats.filter(function(y){return y.id!==x.id;});
+        state.notes.forEach(function(n){ if(n.subcat===x.id) delete n.subcat; });
+        if(subFilter===x.id) subFilter="";
+      } else { toast("Type rename, color or delete"); return; }
+      save(); syncSelection(); return; }
+    var sb=e.target.closest("button[data-sub]");
+    if(sb){ var xx=(state.subcats||[]).filter(function(y){return y.id===sb.dataset.sub;})[0];
+      subFilter=subFilter===sb.dataset.sub?"":sb.dataset.sub;
+      areaFilter=xx?xx.area:""; category="all"; checkedIds={}; massArmed=false;
+      document.body.classList.remove("drawer"); syncSelection();
+      if(window.innerWidth<=900) setMobileView("list"); return; }
     var ab=e.target.closest("button[data-area]");
-    if(ab){ areaFilter=areaFilter===ab.dataset.area?"":ab.dataset.area;
+    if(ab){ subFilter=""; areaFilter=areaFilter===ab.dataset.area?"":ab.dataset.area;
       category="all"; checkedIds={}; massArmed=false;
       document.body.classList.remove("drawer"); syncSelection();
       if(window.innerWidth<=900) setMobileView("list"); return; }
     var b=e.target.closest("button[data-cat]"); if(!b) return;
-    areaFilter=""; category=b.dataset.cat; checkedIds={}; massArmed=false;
+    areaFilter=""; subFilter=""; category=b.dataset.cat; checkedIds={}; massArmed=false;
     document.body.classList.remove("drawer"); syncSelection();
     if(window.innerWidth<=900) setMobileView("list");
   });
@@ -1211,6 +1272,11 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       $("goalProgress").value=n.progress||0; $("goalPct").textContent=(n.progress||0)+"%"; }
     $("areaSel").innerHTML='<option value="">Area: auto'+(areaOf(n)?" ("+areaOf(n)+")":"")+'</option>'
       +AREAS.map(function(a){return '<option value="'+a.id+'"'+(n.area===a.id?" selected":"")+'>'+a.label+'</option>';}).join("");
+    var mySubs=(state.subcats||[]).filter(function(x){return x.area===areaOf(n);});
+    $("subSel").innerHTML='<option value="">Subcategory: none</option>'
+      +mySubs.map(function(x){return '<option value="'+x.id+'"'+(n.subcat===x.id?" selected":"")+'>'+esc(x.name)+'</option>';}).join("");
+    $("subSel").hidden=!mySubs.length;
+    $("endDate").value=n.endDate||"";
     $("doneRow").hidden=n.type!=="todo";
     $("doneBtn").setAttribute("aria-pressed",n.done?"true":"false");
     $("doneLabel").textContent=n.done?"Done — tap to reopen":"Mark done";
@@ -1252,6 +1318,16 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   $("areaSel").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return;
     n.area=this.value; touch(n); toast("Area saved");
+  });
+  $("subSel").addEventListener("change",function(){
+    var n=noteById(selectedId); if(!n) return;
+    if(this.value) n.subcat=this.value; else delete n.subcat;
+    touch(n); toast("Subcategory saved");
+  });
+  $("endDate").addEventListener("change",function(){
+    var n=noteById(selectedId); if(!n) return;
+    if(this.value) n.endDate=this.value; else delete n.endDate;
+    touch(n); toast(this.value?"End date saved":"End date removed");
   });
   $("goalHorizon").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return; n.horizon=this.value; touch(n);
@@ -1472,6 +1548,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       }
       var n=addNote(e.type,e.title,e.body||"");
       if(e.type==="goal"){ n.horizon="yearly"; n.progress=0; if(areaFilter) n.area=areaFilter; }
+      if(subFilter){ n.subcat=subFilter; if(areaFilter) n.area=areaFilter; }
       if(e.done) n.done=true;
       if(e.type==="project"&&e.subtasks&&e.subtasks.length)
         n.subtasks=e.subtasks.map(function(t){return {id:uid(),text:t,done:false};});
