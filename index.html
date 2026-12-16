@@ -351,11 +351,11 @@
         var s = JSON.parse(raw);
         if(s && Array.isArray(s.notes)){
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", model:s.model||"gemini-2.5-flash" };
+                   key:s.key||"", model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", model:"gemini-2.5-flash" };
+    return { notes:[], chat:[], key:"", model:"gemini-3.5-flash-lite" };
   }
   function save(){
     try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
