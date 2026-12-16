@@ -17,12 +17,11 @@
   --danger:#b3261e; --ok:#146c2e; --shadow:0 1px 2px rgba(60,64,67,.18),0 2px 8px rgba(60,64,67,.12);
   --radius:16px;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#131314;--surface:#1e1f20;--surface2:#282a2c;--hover:#282a2c;
+html[data-theme="dark"]{--bg:#131314;--surface:#1e1f20;--surface2:#282a2c;--hover:#282a2c;
     --ink:#e3e3e3;--muted:#9aa0a6;--line:#333537;--blue:#a8c7fa;
     --blue-soft:#004a77;--sel:#004a77;--compose:#004a77;--danger:#f2b8b5;--ok:#7dd58a;
     --shadow:0 1px 3px rgba(0,0,0,.5)}
-}
+
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow-x:hidden}
@@ -44,7 +43,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .icon-btn:hover{background:var(--hover)}
 .logo{display:flex;align-items:center;gap:9px;font-size:20px;color:var(--muted);white-space:nowrap;padding-right:8px}
 .logo .mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#f9ab00,#f57c00);color:#fff;display:grid;place-items:center}
-@media(prefers-color-scheme:dark){.logo .mark{color:#062e6f}}
+html[data-theme="dark"] .logo .mark{color:#062e6f}
 .logo b{font-weight:500;color:var(--ink)}
 .searchbar{flex:1;max-width:720px;display:flex;align-items:center;gap:10px;background:var(--surface2);
   border-radius:999px;padding:0 18px;height:48px;color:var(--muted)}
@@ -144,7 +143,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #dumpInput:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .dump-actions{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
 .btn-blue{background:var(--blue);color:#fff;font-weight:500;border-radius:999px;padding:12px 26px;font-size:14.5px}
-@media(prefers-color-scheme:dark){.btn-blue{color:#062e6f}}
+html[data-theme="dark"] .btn-blue{color:#062e6f}
 .btn-blue:disabled{opacity:.5}
 .btn-ghost{border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:500;color:var(--muted)}
 .btn-ghost[aria-pressed="true"]{background:var(--blue-soft);color:var(--ink);border-color:transparent}
@@ -213,7 +212,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chat{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
 .msg{max-width:88%;border-radius:18px;padding:11px 15px;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
 .msg.user{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
-@media(prefers-color-scheme:dark){.msg.user{color:#062e6f}}
+html[data-theme="dark"] .msg.user{color:#062e6f}
 .msg.model{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:6px}
 .msg.model ul{margin:4px 0;padding-left:18px}
 .msg.model p{margin:4px 0}
@@ -356,11 +355,8 @@ body.rail .compose{padding:16px;border-radius:16px}
 body.rail .compose .lb{display:none}
 @media(max-width:900px){.notebook .subtasks{margin-left:60px;margin-right:16px}
   body.rail .cols{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-color-scheme:dark){
-  .notebook{background:#24231c;border-color:#3d3a2c}
-  .notebook-date{color:#b3a67f}
-  #dumpInput,#edBody{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
-}
+html[data-theme="dark"] .notebook{background:#24231c;border-color:#3d3a2c}html[data-theme="dark"] .notebook-date{color:#b3a67f}html[data-theme="dark"] #dumpInput,html[data-theme="dark"] #edBody{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
+
 @media(max-width:900px){#dumpInput,#edBody{padding-left:66px}.notebook #edTitle,.notebook #dumpTitle{padding-left:66px}.notebook:before{left:48px}}
 /* tablet: icon rail */
 @media(max-width:1180px){
@@ -462,6 +458,14 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
 .type-nav button[aria-pressed="true"]{background:var(--blue);color:#fff;font-weight:700}
 .type-nav button[aria-pressed="true"] .ms{color:#fff}
 .tabbar button[aria-pressed="true"]{color:var(--blue);font-weight:700}
+
+.settings{position:fixed;top:60px;right:14px;z-index:60;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;width:280px}
+.settings h3{margin:0 0 12px;font-size:16px}
+.settings .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.settings .seg{display:flex;background:var(--surface2);border-radius:999px;padding:3px}
+.settings .seg button{padding:6px 11px;border-radius:999px;font-size:13px;color:var(--muted)}
+.settings .seg button[aria-pressed="true"]{background:var(--blue);color:#fff;font-weight:700}
 </style>
 </head>
 <body data-view="list">
@@ -473,6 +477,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       <input id="searchInput" type="search" placeholder="Search your pad" aria-label="Search" />
     </div>
     <div class="top-spacer"></div>
+    <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><span class="ms">settings</span></button>
     <button class="key-chip" id="keyBtnTop"><span class="key-dot" id="keyDot"></span><span class="lb" id="keyChipLabel">AI key</span></button>
   </header>
 
@@ -677,6 +682,19 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     </section>
   </div>
 
+  <div class="settings" id="settingsPanel" hidden>
+    <h3>Settings</h3>
+    <div class="row"><span>Theme</span>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-theme-set="light">Light</button>
+        <button type="button" data-theme-set="dark">Dark</button>
+        <button type="button" data-theme-set="system">System</button>
+      </div></div>
+    <div class="row"><span>AI sort</span>
+      <button type="button" class="btn-ghost" id="setAiSort" aria-pressed="true">On</button></div>
+    <div class="row"><span>Split into items</span>
+      <button type="button" class="btn-ghost" id="setSplit" aria-pressed="false">Off</button></div>
+  </div>
   <nav class="tabbar" id="tabbar" aria-label="Views">
     <button type="button" data-view="list" aria-pressed="true"><span class="ms">inbox</span>List</button>
     <button type="button" data-view="new" aria-pressed="false"><span class="ms">edit_note</span>New</button>
@@ -765,12 +783,12 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             if(!Array.isArray(n.subtasks)) n.subtasks = [];
           });
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[], uiTab:s.uiTab||"new", uiSelected:s.uiSelected||null, subcats:Array.isArray(s.subcats)?s.subcats:[],
+                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[], uiTab:s.uiTab||"new", uiSelected:s.uiSelected||null, subcats:Array.isArray(s.subcats)?s.subcats:[], theme:s.theme||"system",
                    model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], uiTab:"new", uiSelected:null, subcats:[], model:"gemini-3.5-flash-lite" };
+    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], uiTab:"new", uiSelected:null, subcats:[], theme:"system", model:"gemini-3.5-flash-lite" };
   }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
   function $(id){ return document.getElementById(id); }
@@ -911,6 +929,30 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   }
   function closeItem(id){
     state.notes.forEach(function(n){ if(n.goal){ n.type="goal"; delete n.goal; } });
+  function applyTheme(){
+    var t=state.theme||"system";
+    var dark=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme=dark?"dark":"light";
+    Array.prototype.forEach.call($("themeSeg").children,function(b){
+      b.setAttribute("aria-pressed",b.dataset.themeSet===t?"true":"false"); });
+    $("setAiSort").textContent=state.aiOrganize?"On":"Off";
+    $("setAiSort").setAttribute("aria-pressed",state.aiOrganize?"true":"false");
+    $("setSplit").textContent=state.splitDump?"On":"Off";
+    $("setSplit").setAttribute("aria-pressed",state.splitDump?"true":"false");
+  }
+  $("settingsBtn").addEventListener("click",function(e){
+    e.stopPropagation(); $("settingsPanel").hidden=!$("settingsPanel").hidden; applyTheme(); });
+  document.addEventListener("click",function(e){
+    if(!$("settingsPanel").hidden&&!e.target.closest("#settingsPanel")) $("settingsPanel").hidden=true; });
+  $("themeSeg").addEventListener("click",function(e){
+    var b=e.target.closest("[data-theme-set]"); if(!b) return;
+    state.theme=b.dataset.themeSet; save(); applyTheme(); });
+  $("setAiSort").addEventListener("click",function(){
+    state.aiOrganize=!state.aiOrganize; save(); applyTheme(); renderAiToggle(); });
+  $("setSplit").addEventListener("click",function(){
+    state.splitDump=!state.splitDump; save(); applyTheme(); renderSplitToggle(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
+  applyTheme();
   purgeEmpty(null);
     var wasActive=rightTab==="item"&&selectedId===id;
     state.openTabs=state.openTabs.filter(function(x){return x!==id;});
