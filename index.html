@@ -503,7 +503,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
 
       <div class="tab-panel" id="panelNew">
         <form class="dump-wrap" id="dumpForm">
-          <h2 id="dumpHeading">Dump your brain</h2>
+          <h2 id="dumpHeading">New item</h2>
           <p class="sub" id="dumpSub">Pick a type, or leave Auto and the tool decides. Whole page becomes one item.</p>
           <nav class="type-nav dump-type-nav" id="dumpType" aria-label="What type is this?">
             <button type="button" data-type="auto" aria-pressed="true"><span class="ms">auto_awesome</span><span class="lb">Auto</span></button>
@@ -1263,13 +1263,6 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var n=noteById(selectedId); if(!n) return;
     n.progress=+this.value; $("goalPct").textContent=n.progress+"%";
     n.updated=Date.now(); save();
-  });
-  $("tplRow").addEventListener("click",function(e){
-    var b=e.target.closest("button[data-tpl]"); if(!b) return;
-    var t=TABLE_TPLS[b.dataset.tpl];
-    var n=addNote("note",t.title,"");
-    n.area=t.area; n.table=JSON.parse(JSON.stringify(t));
-    save(); openItem(n.id); toast(t.title+" created");
   });
   function touch(n){ n.updated=Date.now(); save(); renderList(); renderEditor(); }
   function addNote(type,title,body){
