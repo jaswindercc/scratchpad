@@ -515,9 +515,6 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
           </nav>
             <div class="tpl-row" style="margin:0 0 12px" id="tplRow">
               <button type="button" class="btn-blue" id="goalBtn" style="padding:10px 18px">＋ Goal</button>
-              <button type="button" class="btn-ghost" data-tpl="money">＋ Money table</button>
-              <button type="button" class="btn-ghost" data-tpl="invest">＋ Investment table</button>
-              <button type="button" class="btn-ghost" data-tpl="property">＋ Property table</button>
             </div>
           <div class="notebook">
             <div class="notebook-date" id="dumpDate"></div>
@@ -761,6 +758,21 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function isEmptyItem(n){
+    var blankTitles=["","New goal","Money tracker","Investment tracker","Property tracker","Untitled"];
+    if(blankTitles.indexOf((n.title||"").trim())===-1) return false;
+    if((n.body||"").trim()) return false;
+    if(subtasksOf(n).length) return false;
+    if(n.progress) return false;
+    if(n.table && n.table.rows.some(function(r){return r.some(function(c){return String(c).trim();});})) return false;
+    return true;
+  }
+  function purgeEmpty(keepId){
+    var before=state.notes.length;
+    state.notes=state.notes.filter(function(n){return n.id===keepId||!isEmptyItem(n);});
+    state.openTabs=(state.openTabs||[]).filter(function(id){return !!noteById(id);});
+    if(state.notes.length!==before) save();
+  }
   function noteById(id){ for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) return state.notes[i]; return null; }
   function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show");
     clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("show"); },2800); }
@@ -864,6 +876,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     selectedId=id; save(); renderList(); renderEditor(); setRightTab("item");
   }
   function closeItem(id){
+    purgeEmpty(null);
     var wasActive=rightTab==="item"&&selectedId===id;
     state.openTabs=state.openTabs.filter(function(x){return x!==id;});
     save();
@@ -1658,7 +1671,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   $("dumpForm").addEventListener("submit",function(e){
     e.preventDefault(); if(organizing) return;
     var text=$("dumpInput").value.trim();
-    if(!text){ $("dumpInput").focus(); return; }
+    if(!text && !$("dumpTitle").value.trim() && !newSubtasks.length){
+      toast("Write something first — empty items are not saved"); $("dumpInput").focus(); return; }
     $("dumpInput").value=""; state.draft=""; save();
     if(state.key&&state.aiOrganize){
       organizing=true; $("dumpBtn").disabled=true; $("dumpBtn").textContent="Organizing…";
@@ -1869,6 +1883,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       e.preventDefault(); $("searchInput").focus(); } });
 
   $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  purgeEmpty(null);
   if(state.draft) $("dumpInput").value=state.draft;
   renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderNewExtras(); renderChat(false);
   state.openTabs=(state.openTabs||[]).filter(function(id){return !!noteById(id);});
