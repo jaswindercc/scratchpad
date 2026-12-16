@@ -51,10 +51,18 @@
   .brand .test-tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);
     border:1px solid var(--line);border-radius:999px;padding:3px 8px}
   .dump{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  .dump input{width:100%;border:0;background:none;font-size:16px;padding:4px 2px 8px;min-height:36px}
-  .dump input:focus{outline:none}
-  .dump-row{display:flex;align-items:center;gap:6px}
-  .seg{display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+  .dump textarea{width:100%;border:0;background:none;font-size:16px;padding:4px 2px 8px;min-height:64px;resize:vertical;line-height:1.45}
+  .dump textarea:focus{outline:none}
+  .dump-hint{font-size:12px;color:var(--muted)}
+  .ai-toggle{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:700;color:var(--muted);min-height:34px}
+  .ai-toggle[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+  .undo-row{display:none;margin-top:9px}
+  .undo-row.show{display:block}
+  .undo-row button{width:100%;border:1px dashed var(--muted);border-radius:10px;padding:8px;font-weight:700;font-size:13px;color:var(--muted)}
+  .dump-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seg{display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+  .dump .seg{border-radius:14px;flex:1}
+  .ed-bar .seg{border-radius:14px}
   .seg button{border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--muted);min-height:32px;white-space:nowrap}
   .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .add-btn{margin-left:auto;background:var(--accent);color:var(--accent-ink);font-weight:700;
@@ -121,6 +129,22 @@
     border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 9px;min-height:38px;background:var(--card)}
   .done-toggle .ring{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:12px;color:transparent}
   .done-toggle[aria-pressed="true"] .ring{background:var(--ok);border-color:var(--ok);color:#fff}
+  .progress{height:5px;border-radius:999px;background:var(--chip);margin-top:9px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--ok);border-radius:999px}
+  .subtasks{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:14px 16px;margin:4px 0 18px}
+  .subtasks h4{margin:0 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .subtasks .sub-meta{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+  .sub-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)}
+  .sub-row:first-of-type{border-top:0}
+  .sub-check{width:24px;height:24px;min-height:24px;border-radius:50%;border:2px solid var(--muted);flex:none;display:grid;place-items:center;font-size:13px;color:transparent;padding:0}
+  .sub-row.done .sub-check{background:var(--ok);border-color:var(--ok);color:#fff}
+  .sub-row .sub-text{flex:1;overflow-wrap:anywhere}
+  .sub-row.done .sub-text{text-decoration:line-through;color:var(--muted)}
+  .sub-del{color:var(--muted);font-size:16px;padding:2px 7px;min-height:32px}
+  .sub-del:hover{color:var(--danger)}
+  .sub-add{display:flex;gap:7px;margin-top:11px}
+  .sub-add input{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--editor);padding:9px 11px;font-size:14.5px;min-height:40px;min-width:0}
+  .convert-row{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 
   /* ---------- right: AI ---------- */
   .ai{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -214,15 +238,13 @@
           <span class="test-tag">GITHUB PAGES TEST</span>
         </div>
         <form class="dump" id="dumpForm">
-          <input id="dumpInput" type="text" placeholder="Dump it here — note, todo, anything…" autocomplete="off" aria-label="Quick dump" />
+          <textarea id="dumpInput" rows="3" placeholder="Dump your brain here… messy is fine.&#10;call bank, idea for an app, why is X failing?" autocomplete="off" aria-label="Brain dump"></textarea>
           <div class="dump-row">
-            <div class="seg" id="dumpType" role="group" aria-label="Entry type">
-              <button type="button" data-type="note" aria-pressed="true">Note</button>
-              <button type="button" data-type="todo" aria-pressed="false">Todo</button>
-              <button type="button" data-type="idea" aria-pressed="false">Idea</button>
-            </div>
-            <button class="add-btn" type="submit">Add ↵</button>
+            <button class="ai-toggle" id="aiOrganizeToggle" type="button" aria-pressed="true" title="AI splits and sorts your dump. Off = instant rules, private.">✦ AI organize</button>
+            <span class="dump-hint">Enter = organize · Shift+Enter = new line</span>
+            <button class="add-btn" id="dumpBtn" type="submit">Organize ↵</button>
           </div>
+          <div class="undo-row" id="undoRow"><button type="button" id="undoBtn">↩ Undo last organize</button></div>
         </form>
         <div class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -249,6 +271,10 @@
           <button type="button" data-type="note">Note</button>
           <button type="button" data-type="todo">Todo</button>
           <button type="button" data-type="idea">Idea</button>
+          <button type="button" data-type="project">Project</button>
+          <button type="button" data-type="decision">Decision</button>
+          <button type="button" data-type="learning">Learning</button>
+          <button type="button" data-type="question">Question</button>
         </div>
         <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
         <span class="spacer"></span>
@@ -262,6 +288,16 @@
           <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
             <span class="ring">✓</span><span id="doneLabel">Mark done</span>
           </button>
+        </div>
+        <div class="convert-row" id="convertRow" hidden></div>
+        <div class="subtasks" id="subtaskWrap" hidden>
+          <h4>Subtasks</h4>
+          <div class="sub-meta" id="subMeta"></div>
+          <div id="subList"></div>
+          <form class="sub-add" id="subAddForm">
+            <input id="subInput" type="text" placeholder="Add a subtask, press Enter" autocomplete="off" aria-label="Add a subtask" />
+            <button class="add-btn" type="submit">Add</button>
+          </form>
         </div>
         <textarea id="edBody" placeholder="Write it out… autosaves as you type." aria-label="Body"></textarea>
       </div>
@@ -310,7 +346,7 @@
       </div>
       <div class="chat" id="chatLog"></div>
       <div class="suggest" id="suggest">
-        <button type="button">Turn this into todos</button>
+        <button type="button">Break this into subtasks</button>
         <button type="button">Expand this idea</button>
         <button type="button">Summarize my pad</button>
         <button type="button">What should I do first?</button>
@@ -334,15 +370,36 @@
   "use strict";
   var STORE = "scratchpad-test-v1";
   var COLORS = { none:"#b9b9c2", yellow:"#e8b90a", pink:"#ef7aa5", blue:"#5b9cf5", green:"#4cc38a", purple:"#a07ef0" };
-  var TYPES = { note:"Note", todo:"Todo", idea:"Idea" };
+  var TYPES = { note:"Note", todo:"Todo", idea:"Idea", project:"Project",
+                decision:"Decision", learning:"Learning", question:"Question" };
+  var TYPE_ICON = { note:"📝", todo:"✓", idea:"💡", project:"🗂",
+                    decision:"⚖️", learning:"🌱", question:"❓" };
+  var TEMPLATES = {
+    idea:"Idea:\nWhy it matters:\nFirst small step:\n",
+    project:"Why:\nDone when:\n",
+    decision:"Decision:\nWhy:\nRevisit if:\n",
+    learning:"Learned:\nExample:\nUse when:\n",
+    question:"Question:\nAsk:\nAnswer:\n"
+  };
+  var PLACEHOLDERS = {
+    note:"Write it out… autosaves as you type.",
+    todo:"One action. Any detail here…",
+    idea:"Idea:\nWhy it matters:\nFirst small step:",
+    project:"Why:\nDone when:",
+    decision:"Decision:\nWhy:\nRevisit if:",
+    learning:"Learned:\nExample:\nUse when:",
+    question:"Question:\nAsk:\nAnswer:"
+  };
   var FILTERS = [
     { id:"all", label:"All" }, { id:"note", label:"Notes" }, { id:"todo", label:"Todos" },
-    { id:"idea", label:"Ideas" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
+    { id:"idea", label:"Ideas" }, { id:"project", label:"Projects" },
+    { id:"decision", label:"Decisions" }, { id:"learning", label:"Learnings" },
+    { id:"question", label:"Questions" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
   ];
 
   var state = load();
   var selectedId = state.notes.length ? state.notes[0].id : null;
-  var filter = "all", query = "", dumpType = "note", aiCtx = "open", busy = false, deleteArmed = false;
+  var filter = "all", query = "", aiCtx = "open", busy = false, deleteArmed = false, organizing = false, lastUndo = null;
 
   function load(){
     try{
@@ -350,12 +407,17 @@
       if(raw){
         var s = JSON.parse(raw);
         if(s && Array.isArray(s.notes)){
+          s.notes.forEach(function(n){
+            if(!TYPES[n.type]) n.type = "note";
+            if(!Array.isArray(n.subtasks)) n.subtasks = [];
+          });
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
+                   key:s.key||"", aiOrganize:s.aiOrganize!==false,
+                   model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", model:"gemini-3.5-flash-lite" };
+    return { notes:[], chat:[], key:"", aiOrganize:true, model:"gemini-3.5-flash-lite" };
   }
   function save(){
     try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
@@ -381,19 +443,32 @@
     return d.toLocaleDateString([], {month:"short", day:"numeric",
       year: d.getFullYear()!==now.getFullYear() ? "numeric" : undefined});
   }
+  function subtasksOf(n){ return Array.isArray(n.subtasks) ? n.subtasks : []; }
+  function progressOf(n){
+    var subs = subtasksOf(n);
+    return { total:subs.length, done:subs.filter(function(x){ return x.done; }).length };
+  }
+  function isDone(n){
+    if(n.type === "project"){
+      var p = progressOf(n);
+      return p.total > 0 && p.done === p.total;
+    }
+    return !!n.done;
+  }
   function sorted(){
     return state.notes.slice().sort(function(a,b){
       if(a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      if(a.done !== b.done) return a.done ? 1 : -1;
+      if(isDone(a) !== isDone(b)) return isDone(a) ? 1 : -1;
       return b.updated - a.updated;
     });
   }
   function matches(n){
     if(filter==="pinned" && !n.pinned) return false;
-    if(filter==="done" && !n.done) return false;
+    if(filter==="done" && !isDone(n)) return false;
     if(TYPES[filter] && n.type !== filter) return false;
     if(query){
-      var hay = (n.title + " " + n.body).toLowerCase();
+      var hay = (n.title + " " + n.body + " "
+        + subtasksOf(n).map(function(x){ return x.text; }).join(" ")).toLowerCase();
       if(hay.indexOf(query.toLowerCase()) === -1) return false;
     }
     return true;
@@ -402,7 +477,7 @@
     return state.notes.filter(function(n){
       if(f==="all") return true;
       if(f==="pinned") return n.pinned;
-      if(f==="done") return n.done;
+      if(f==="done") return isDone(n);
       return n.type === f;
     }).length;
   }
@@ -421,7 +496,7 @@
     if(!state.notes.length){
       el.innerHTML = '<div class="empty"><div class="big">💭</div>'
         + '<p><b>Your head, emptied here.</b></p>'
-        + '<p>Dump the first note above and press Enter.<br>It saves in this browser, instantly.</p></div>';
+        + '<p>Dump your brain above and press Enter.<br>The tool sorts it. Saves in this browser.</p></div>';
       return;
     }
     if(!items.length){
@@ -430,14 +505,20 @@
       return;
     }
     el.innerHTML = items.map(function(n){
-      var preview = n.body.replace(/\s+/g," ").trim();
-      return '<button type="button" class="card'+(n.id===selectedId?" sel":"")+(n.done?" done":"")+'" data-id="'+n.id+'">'
+      var preview = n.body.replace(/\s+/g," ").trim().replace(/\.$/,"");
+      var done = isDone(n), p = progressOf(n);
+      var tag = TYPE_ICON[n.type] + " " + TYPES[n.type]
+        + (n.type==="project" && p.total ? " · " + p.done + "/" + p.total + " subtasks" : "")
+        + (done ? " · done" : "");
+      return '<button type="button" class="card'+(n.id===selectedId?" sel":"")+(done?" done":"")+'" data-id="'+n.id+'">'
         + '<span class="top"><span class="dot" style="background:'+(COLORS[n.color]||COLORS.none)+'"></span>'
-        + '<span class="type-tag">'+TYPES[n.type]+(n.done?" · done":"")+'</span>'
+        + '<span class="type-tag">'+tag+'</span>'
         + (n.pinned ? '<span class="pin-flag">📌</span>' : '')
         + '<span class="when">'+when(n.updated)+'</span></span>'
         + '<h3>'+esc(n.title || "Untitled")+'</h3>'
         + (preview ? '<p>'+esc(preview)+'</p>' : '')
+        + (n.type==="project" && p.total
+            ? '<span class="progress"><i style="width:'+Math.round(p.done/p.total*100)+'%"></i></span>' : '')
         + '</button>';
     }).join("");
   }
@@ -462,12 +543,37 @@
     }).join("");
     $("pinBtn").setAttribute("aria-pressed", n.pinned ? "true" : "false");
     $("pinBtn").textContent = n.pinned ? "📌 Pinned" : "📌 Pin";
+    $("edBody").placeholder = PLACEHOLDERS[n.type] || PLACEHOLDERS.note;
+    var converts = { question:[["learning","Answered → Learning"],["decision","Decided → Decision"]],
+                     idea:[["project","Start → Project"]],
+                     todo:[["project","Bigger → Project"]] }[n.type] || [];
+    $("convertRow").hidden = !converts.length;
+    $("convertRow").innerHTML = converts.map(function(c){
+      return '<button type="button" class="ghost" data-convert="'+c[0]+'">'+c[1]+'</button>';
+    }).join("");
+    renderSubtasks(n);
     $("doneRow").hidden = n.type !== "todo";
     $("doneBtn").setAttribute("aria-pressed", n.done ? "true" : "false");
     $("doneLabel").textContent = n.done ? "Done — tap to reopen" : "Mark done";
     var words = (n.title + " " + n.body).trim().split(/\s+/).filter(Boolean).length;
     $("edMeta").textContent = TYPES[n.type] + " · edited " + when(n.updated)
       + " · " + words + (words===1?" word":" words") + " · autosaved";
+  }
+  function renderSubtasks(n){
+    var wrap = $("subtaskWrap");
+    wrap.hidden = n.type !== "project";
+    if(wrap.hidden) return;
+    var subs = subtasksOf(n), p = progressOf(n);
+    $("subMeta").textContent = p.total
+      ? p.done + " of " + p.total + " done" + (p.done===p.total ? " — project complete ✓" : "")
+      : "Simple checklist only — no dates, owners or boards.";
+    $("subList").innerHTML = subs.map(function(x){
+      return '<div class="sub-row'+(x.done?" done":"")+'">'
+        + '<button type="button" class="sub-check" data-sub-toggle="'+x.id+'" aria-label="Toggle subtask">✓</button>'
+        + '<span class="sub-text">'+esc(x.text)+'</span>'
+        + '<button type="button" class="sub-del" data-sub-del="'+x.id+'" aria-label="Delete subtask">×</button>'
+        + '</div>';
+    }).join("");
   }
   function select(id, view){
     selectedId = id;
@@ -477,8 +583,9 @@
   function touch(n){ n.updated = Date.now(); save(); renderList(); renderEditor(); }
 
   function addNote(type, title, body){
+    if(!body && TEMPLATES[type]) body = TEMPLATES[type];
     var n = { id:uid(), type:type, title:title||"", body:body||"", color:"none",
-              pinned:false, done:false, created:Date.now(), updated:Date.now() };
+              pinned:false, done:false, subtasks:[], created:Date.now(), updated:Date.now() };
     state.notes.unshift(n); save();
     return n;
   }
@@ -494,25 +601,209 @@
     var b = e.target.closest("button[data-view]"); if(b) setView(b.dataset.view);
   });
 
-  /* ---------- dump / search / filters ---------- */
-  $("dumpType").addEventListener("click", function(e){
-    var b = e.target.closest("button[data-type]"); if(!b) return;
-    dumpType = b.dataset.type;
-    Array.prototype.forEach.call(this.children, function(x){
-      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  /* ---------- brain dump: tool organizes, user just dumps ---------- */
+  /* organize:start */
+  function cleanTitle(t){
+    t = String(t||"").replace(/^[-*•\d.)\s]+/,"")
+      .replace(/^(todo|task|note|idea|project|decision|learning|learned|question)\s*:\s*/i,"")
+      .replace(/\s+/g," ").trim();
+    if(t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    return t.slice(0,120);
+  }
+  function classify(seg){
+    var t = seg.trim(), low = t.toLowerCase();
+    if(/^(decision|decided)\b/.test(low) || /\b(i decided|decided to|going with|will go with|final decision|chose|choosing)\b/.test(low)) return "decision";
+    if(/^(learning|learned|til)\b/.test(low) || /\b(today i learned|i learned|learned that|realized|realised)\b/.test(low)) return "learning";
+    if(/^project\b/.test(low)) return "project";
+    if(/\?$/.test(t) || /^(why|how|what|when|where|who|which|should i|can i|could i|is it|do i|does|did)\b/.test(low)) return "question";
+    if(/^(idea)\b/.test(low) || /\b(idea for|what if|maybe build|could build|app idea|startup idea)\b/.test(low)) return "idea";
+    if(/^(todo|task)\b/.test(low) || /\b(need to|must|remember to|don't forget|dont forget|have to)\b/.test(low)) return "todo";
+    if(/^(call|email|buy|pay|book|send|fix|check|ask|review|schedule|renew|order|pick|drop|visit|apply|update|clean|finish|submit|register|download|install|test|write|read|prepare|confirm|cancel|return|print|sign|upload|delete|move|talk|meet|follow up|set up|setup)\b/.test(low)) return "todo";
+    return "note";
+  }
+  function splitDump(text){
+    var parts = [];
+    String(text).split(/\n+/).forEach(function(line){
+      line.split(/;+/).forEach(function(chunk){
+        /* split sentences, keep ? with its sentence */
+        var sentences = chunk.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [chunk];
+        sentences.forEach(function(sent){
+          /* split "x, and also y" / "x also y" style joins */
+          sent.split(/,\s*(?:and\s+)?also\s+|\s+also\s+(?=[a-z])/i).forEach(function(bit){
+            bit = bit.trim().replace(/^[-*•]\s*/,"");
+            if(bit.length > 1) parts.push(bit);
+          });
+        });
+      });
     });
-    $("dumpInput").focus();
+    return parts;
+  }
+  function localOrganize(text){
+    var segments = splitDump(text), entries = [], openProject = null;
+    segments.forEach(function(seg){
+      var type = classify(seg);
+      /* steps listed under a project line become its subtasks */
+      if(openProject && (type === "todo" || /^[-*•]/.test(seg))){
+        openProject.subtasks.push(cleanTitle(seg));
+        return;
+      }
+      var entry = { type:type, title:cleanTitle(seg), body:"", subtasks:[] };
+      if(type === "project"){
+        var m = seg.match(/^project\s*:?\s*(.+?)(?:\s*[-—:]\s*(.+))?$/i);
+        if(m){
+          entry.title = cleanTitle(m[1]);
+          if(m[2]) entry.subtasks = m[2].split(/,| and /).map(cleanTitle).filter(function(x){ return x.length>1; });
+        }
+        openProject = entry;
+      }else if(type !== "note"){
+        openProject = null;
+      }
+      if(entry.title) entries.push(entry);
+    });
+    if(!entries.length) entries.push({ type:"note", title:cleanTitle(text), body:"", subtasks:[] });
+    return entries;
+  }
+  function parseAiEntries(text){
+    var raw = String(text||"").replace(/```(?:json)?/gi,"").trim();
+    var start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+    if(start === -1 || end === -1) throw new Error("no json");
+    var data = JSON.parse(raw.slice(start, end+1));
+    var list = Array.isArray(data) ? data : data.entries;
+    if(!Array.isArray(list) || !list.length) throw new Error("no entries");
+    return list.filter(function(e){ return e && e.title; }).map(function(e){
+      return {
+        type: TYPES[e.type] ? e.type : "note",
+        title: cleanTitle(e.title),
+        body: typeof e.body === "string" ? e.body : "",
+        subtasks: Array.isArray(e.subtasks) ? e.subtasks.map(cleanTitle).filter(Boolean) : [],
+        projectTitle: typeof e.projectTitle === "string" ? e.projectTitle : ""
+      };
+    });
+  }
+  /* organize:end */
+
+  function applyEntries(entries){
+    lastUndo = JSON.stringify(state.notes);
+    var created = [], counts = {};
+    entries.forEach(function(e){
+      /* subtask for an existing project, by name */
+      var target = null;
+      if(e.projectTitle){
+        target = state.notes.filter(function(n){
+          return n.type==="project" && n.title.toLowerCase()===e.projectTitle.toLowerCase();
+        })[0];
+      }
+      if(!target && e.type==="todo"){
+        target = state.notes.filter(function(n){
+          return n.type==="project" && n.title.length>=4
+            && e.title.toLowerCase().indexOf(n.title.toLowerCase()) !== -1;
+        })[0];
+      }
+      if(target){
+        if(!Array.isArray(target.subtasks)) target.subtasks = [];
+        target.subtasks.push({ id:uid(), text:e.title, done:false });
+        target.updated = Date.now();
+        created.push(target);
+        counts.project = (counts.project||0)+1;
+        return;
+      }
+      var n = addNote(e.type, e.title, e.body || "");
+      if(e.type==="project" && e.subtasks && e.subtasks.length){
+        n.subtasks = e.subtasks.map(function(t){ return { id:uid(), text:t, done:false }; });
+      }
+      created.push(n);
+      counts[e.type] = (counts[e.type]||0)+1;
+    });
+    save();
+    $("undoRow").classList.add("show");
+    clearTimeout($("undoRow")._h);
+    $("undoRow")._h = setTimeout(function(){ $("undoRow").classList.remove("show"); }, 20000);
+    var summary = Object.keys(counts).map(function(t){
+      return counts[t] + " " + TYPES[t] + (counts[t]>1 && t!=="learning" ? "s" : t==="learning" && counts[t]>1 ? "s" : "");
+    }).join(", ");
+    filter = "all"; query = ""; $("searchInput").value = "";
+    if(created.length) select(created[0].id);
+    toast("Organized ✓ " + summary);
+  }
+  function aiOrganizeDump(text){
+    var projects = state.notes.filter(function(n){ return n.type==="project"; })
+      .map(function(n){ return n.title; });
+    var prompt = "Organize this brain dump into entries. Reply with ONLY JSON, no markdown:\n"
+      + '{"entries":[{"type":"note|todo|idea|project|decision|learning|question","title":"short title in user words","body":"detail or empty","subtasks":["step"],"projectTitle":"exact existing project title or empty"}]}\n'
+      + "Rules: split separate thoughts into separate entries. Related steps for one bigger outcome = one project with subtasks, not many todos. "
+      + "One action = todo. Decided something = decision, body says why if given. Learned something = learning. Open question = question. "
+      + "Maybe-someday = idea. Anything else = note. If a todo belongs to an existing project, set projectTitle to that exact title and type todo. "
+      + "Never invent facts, dates or steps the user did not say. Keep titles short.\n"
+      + "Existing projects: " + (projects.length ? projects.join(" | ") : "none") + "\n"
+      + "Brain dump:\n" + text;
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/"
+        + encodeURIComponent(state.model) + ":generateContent", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "x-goog-api-key":state.key },
+      body: JSON.stringify({ contents:[{ role:"user", parts:[{ text:prompt }] }] })
+    }).then(function(res){
+      return res.json().then(function(data){ return { ok:res.ok, data:data }; });
+    }).then(function(r){
+      if(!r.ok) throw new Error("ai failed");
+      var parts = r.data && r.data.candidates && r.data.candidates[0]
+        && r.data.candidates[0].content && r.data.candidates[0].content.parts;
+      var out = parts ? parts.map(function(x){ return x.text||""; }).join("") : "";
+      return parseAiEntries(out);
+    });
+  }
+  function renderAiToggle(){
+    var b = $("aiOrganizeToggle");
+    var on = state.aiOrganize && !!state.key;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = state.key
+      ? (state.aiOrganize ? "✦ AI organize: on" : "✦ AI organize: off")
+      : "✦ AI organize: add key";
+  }
+  $("aiOrganizeToggle").addEventListener("click", function(){
+    if(!state.key){
+      $("keyPanel").hidden = false; $("keyInput").focus();
+      toast("Add Gemini key for AI organize — rules work without it");
+      return;
+    }
+    state.aiOrganize = !state.aiOrganize; save(); renderAiToggle();
+    toast(state.aiOrganize ? "AI organize on ✦" : "Rules only — instant, private");
+  });
+  $("undoBtn").addEventListener("click", function(){
+    if(!lastUndo) return;
+    state.notes = JSON.parse(lastUndo); lastUndo = null; save();
+    $("undoRow").classList.remove("show");
+    var rest = sorted();
+    select(rest.length ? rest[0].id : null);
+    toast("Undone ↩");
+  });
+  $("dumpInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault(); $("dumpForm").requestSubmit();
+    }
   });
   $("dumpForm").addEventListener("submit", function(e){
     e.preventDefault();
+    if(organizing) return;
     var text = $("dumpInput").value.trim();
     if(!text){ $("dumpInput").focus(); return; }
-    var n = addNote(dumpType, text, "");
     $("dumpInput").value = "";
-    filter = "all"; query = ""; $("searchInput").value = "";
-    select(n.id);
-    toast(TYPES[dumpType] + " added ✓");
-    if(window.innerWidth > 920) $("edBody").focus();
+    if(state.key && state.aiOrganize){
+      organizing = true;
+      $("dumpBtn").disabled = true; $("dumpBtn").textContent = "Organizing…";
+      aiOrganizeDump(text).then(function(entries){
+        applyEntries(entries);
+      }).catch(function(){
+        applyEntries(localOrganize(text));
+        toast("AI unavailable — organized with rules ✓");
+      }).then(function(){
+        organizing = false;
+        $("dumpBtn").disabled = false; $("dumpBtn").textContent = "Organize ↵";
+        $("dumpInput").focus();
+      });
+    }else{
+      applyEntries(localOrganize(text));
+      $("dumpInput").focus();
+    }
   });
   $("searchInput").addEventListener("input", function(){ query = this.value.trim(); renderList(); });
   $("filters").addEventListener("click", function(e){
@@ -540,7 +831,37 @@
     var b = e.target.closest("button[data-type]"); var n = noteById(selectedId);
     if(!b || !n) return;
     n.type = b.dataset.type; if(n.type !== "todo") n.done = false;
+    if(!n.body.trim() && TEMPLATES[n.type]) n.body = TEMPLATES[n.type];
     touch(n);
+  });
+  $("convertRow").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-convert]"); var n = noteById(selectedId);
+    if(!b || !n) return;
+    n.type = b.dataset.convert; n.done = false;
+    if(!n.body.trim() && TEMPLATES[n.type]) n.body = TEMPLATES[n.type];
+    touch(n);
+    toast("Now a " + TYPES[n.type] + " ✓");
+  });
+  $("subAddForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var n = noteById(selectedId); if(!n || n.type !== "project") return;
+    var text = $("subInput").value.trim(); if(!text) return;
+    if(!Array.isArray(n.subtasks)) n.subtasks = [];
+    n.subtasks.push({ id:uid(), text:text, done:false });
+    $("subInput").value = "";
+    touch(n); $("subInput").focus();
+  });
+  $("subList").addEventListener("click", function(e){
+    var n = noteById(selectedId); if(!n) return;
+    var t = e.target.closest("button[data-sub-toggle]");
+    var d = e.target.closest("button[data-sub-del]");
+    if(t){
+      subtasksOf(n).forEach(function(x){ if(x.id===t.dataset.subToggle) x.done = !x.done; });
+      touch(n);
+    }else if(d){
+      n.subtasks = subtasksOf(n).filter(function(x){ return x.id !== d.dataset.subDel; });
+      touch(n);
+    }
   });
   $("swatches").addEventListener("click", function(e){
     var b = e.target.closest("button[data-color]"); var n = noteById(selectedId);
@@ -602,6 +923,9 @@
           title: n.title, body: typeof n.body==="string" ? n.body : "",
           color: COLORS[n.color] ? n.color : "none",
           pinned: !!n.pinned, done: !!n.done,
+          subtasks: Array.isArray(n.subtasks) ? n.subtasks.filter(function(x){
+            return x && typeof x.text === "string";
+          }).map(function(x){ return { id:uid(), text:x.text, done:!!x.done }; }) : [],
           created: n.created || Date.now(), updated: n.updated || Date.now()
         });
         added++;
@@ -615,7 +939,7 @@
   $("downloadBtn").addEventListener("click", function(){
     /* Clean copy of this page: no notes, no chat, no key — safe for a public repo. */
     var clone = document.documentElement.cloneNode(true);
-    ["noteList","chatLog","filters","swatches"].forEach(function(id){
+    ["noteList","chatLog","filters","swatches","subList","convertRow"].forEach(function(id){
       var el = clone.querySelector("#"+id); if(el) el.innerHTML = "";
     });
     Array.prototype.forEach.call(clone.querySelectorAll("input,textarea"), function(el){
@@ -651,11 +975,11 @@
     if(m) state.model = m;
     if(k) state.key = k;
     if(!state.key){ toast("Paste a key first"); return; }
-    save(); $("keyInput").value = ""; $("keyPanel").hidden = true; renderKey();
+    save(); $("keyInput").value = ""; $("keyPanel").hidden = true; renderKey(); renderAiToggle();
     toast("Key saved in this browser ✓");
   });
   $("keyRemove").addEventListener("click", function(){
-    state.key = ""; save(); $("keyInput").value = ""; renderKey();
+    state.key = ""; save(); $("keyInput").value = ""; renderKey(); renderAiToggle();
     toast("Key removed from this browser");
   });
   $("ctxSeg").addEventListener("click", function(e){
@@ -690,7 +1014,7 @@
     if(!state.chat.length && !typing){
       el.innerHTML = '<div class="msg model"><p><b>Hey — I read your pad.</b></p><ul>'
         + '<li>Ask me to <b>expand</b> an idea</li>'
-        + '<li>Turn a brain-dump into <b>todos</b></li>'
+        + '<li>Break a project into <b>subtasks</b></li>'
         + '<li>Pick what to do <b>first</b></li></ul>'
         + '<p>Add your Gemini key above to start.</p></div>';
       return;
@@ -729,13 +1053,21 @@
     if(aiCtx === "open"){
       var n = noteById(selectedId);
       if(!n) return "\n\n(No entry is open right now.)";
-      return "\n\nThe user’s open entry [" + TYPES[n.type] + (n.done?", done":"") + "]:\nTitle: "
-        + (n.title || "Untitled") + "\n" + n.body;
+      var subs = subtasksOf(n).map(function(x){
+        return (x.done ? "[x] " : "[ ] ") + x.text;
+      }).join("\n");
+      return "\n\nThe user’s open entry [" + TYPES[n.type] + (isDone(n)?", done":"") + "]:\nTitle: "
+        + (n.title || "Untitled") + "\n" + n.body
+        + (subs ? "\nSubtasks:\n" + subs : "");
     }
     if(!state.notes.length) return "\n\n(The pad is empty.)";
     var text = sorted().map(function(n){
-      return "- [" + TYPES[n.type] + (n.done?", done":"") + (n.pinned?", pinned":"") + "] "
-        + (n.title || "Untitled") + (n.body ? " — " + n.body.replace(/\s+/g," ") : "");
+      var p = progressOf(n);
+      return "- [" + TYPES[n.type] + (isDone(n)?", done":"") + (n.pinned?", pinned":"")
+        + (n.type==="project" && p.total ? ", subtasks " + p.done + "/" + p.total : "") + "] "
+        + (n.title || "Untitled") + (n.body ? " — " + n.body.replace(/\s+/g," ") : "")
+        + (n.type==="project" && p.total ? " Subtasks: " + subtasksOf(n).map(function(x){
+            return (x.done?"[x] ":"[ ] ") + x.text; }).join("; ") : "");
     }).join("\n");
     return "\n\nThe user’s whole scratchpad:\n" + text.slice(0, 14000);
   }
@@ -819,7 +1151,7 @@
     }
   });
 
-  renderList(); renderEditor(); renderKey(); renderChat(false);
+  renderList(); renderEditor(); renderKey(); renderAiToggle(); renderChat(false);
 })();
 </script>
 </body>
