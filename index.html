@@ -11,7 +11,7 @@
 <style>
 /* Material / Gmail design system */
 :root{
-  --bg:#f6f8fc; --surface:#fff; --surface2:#eef2f8; --hover:#eef2f8;
+  --bg:#e6ebf4; --surface:#fff; --surface2:#dde6f3; --hover:#e8eef8;
   --ink:#1f1f1f; --muted:#5f6368; --line:#e1e5ec;
   --blue:#0b57d0; --blue-soft:#d3e3fd; --sel:#c2e7ff; --compose:#c2e7ff;
   --danger:#b3261e; --ok:#146c2e; --shadow:0 1px 2px rgba(60,64,67,.18),0 2px 8px rgba(60,64,67,.12);
@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
 .icon-btn:hover{background:var(--hover)}
 .logo{display:flex;align-items:center;gap:9px;font-size:20px;color:var(--muted);white-space:nowrap;padding-right:8px}
-.logo .mark{width:36px;height:36px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.logo .mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#f9ab00,#f57c00);color:#fff;display:grid;place-items:center}
 @media(prefers-color-scheme:dark){.logo .mark{color:#062e6f}}
 .logo b{font-weight:500;color:var(--ink)}
 .searchbar{flex:1;max-width:720px;display:flex;align-items:center;gap:10px;background:var(--surface2);
@@ -59,13 +59,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .key-dot.on{background:var(--ok)}
 
 /* ---------- 3 sections ---------- */
-.cols{display:grid;grid-template-columns:248px minmax(340px,430px) minmax(0,1fr);
+.cols{display:grid;grid-template-columns:238px minmax(400px,520px) minmax(0,1fr);
   gap:12px;padding:0 12px 12px;min-height:0}
 .panel{background:var(--surface);border-radius:var(--radius);min-height:0;display:flex;flex-direction:column;overflow:hidden}
 
 /* left: categories */
 .side{background:transparent;padding:4px 4px 0 0;overflow-y:auto}
-.compose{display:flex;align-items:center;gap:12px;background:var(--compose);color:var(--ink);
+.compose{display:flex;align-items:center;gap:12px;background:#fde293;color:var(--ink);
   font-weight:500;font-size:14.5px;border-radius:16px;padding:16px 22px 16px 16px;margin:4px 0 16px;
   box-shadow:0 1px 3px rgba(60,64,67,.25);width:fit-content}
 .compose:hover{box-shadow:0 2px 8px rgba(60,64,67,.3)}
@@ -226,9 +226,51 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .scrim{display:none}
 
+/* type colours */
+.cat[data-cat="all"] .ms{color:#0b57d0}.cat[data-cat="pinned"] .ms{color:#f9ab00}
+.cat[data-cat="note"] .ms{color:#e8710a}.cat[data-cat="todo"] .ms{color:#146c2e}
+.cat[data-cat="idea"] .ms{color:#b06000}.cat[data-cat="project"] .ms{color:#7b1fa2}
+.cat[data-cat="decision"] .ms{color:#c2185b}.cat[data-cat="learning"] .ms{color:#00838f}
+.cat[data-cat="question"] .ms{color:#3949ab}.cat[data-cat="done"] .ms{color:#5f6368}
+.mid-tabs button[data-group="all"] .ms{color:#0b57d0}
+.mid-tabs button[data-group="action"] .ms{color:#146c2e}
+.mid-tabs button[data-group="think"] .ms{color:#b06000}
+.mid-tabs button[data-group="remember"] .ms{color:#7b1fa2}
+.chip-note{background:#fdeeda;color:#8a4b00}.chip-todo{background:#dff2e3;color:#0d5c24}
+.chip-idea{background:#fff3c4;color:#7a5200}.chip-project{background:#f0e2f7;color:#5e35b1}
+.chip-decision{background:#fbdce8;color:#8e1247}.chip-learning{background:#d9f0f2;color:#006064}
+.chip-question{background:#dde3fb;color:#283593}
+.type-nav button[data-type="note"] .ms{color:#e8710a}
+.type-nav button[data-type="todo"] .ms{color:#146c2e}
+.type-nav button[data-type="idea"] .ms{color:#b06000}
+.type-nav button[data-type="project"] .ms{color:#7b1fa2}
+.type-nav button[data-type="decision"] .ms{color:#c2185b}
+.type-nav button[data-type="learning"] .ms{color:#00838f}
+.type-nav button[data-type="question"] .ms{color:#3949ab}
+.right-tabs button[data-tab="new"] .ms{color:#e8710a}
+.right-tabs button[data-tab="ai"] .ms{color:#7b1fa2}
+.right-tabs button[data-tab="item"] .ms{color:#0b57d0}
+/* notebook page, Apple Notes feel */
+.notebook{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  background:#fffdf6;border:1px solid #eadfc4;border-radius:18px;
+  box-shadow:0 2px 6px rgba(60,50,20,.10),0 14px 34px rgba(60,50,20,.10)}
+.notebook:before{content:"";position:absolute;top:0;bottom:0;left:54px;width:1px;
+  background:rgba(217,48,37,.28)}
+.notebook-date{text-align:center;color:#8a7a55;font-size:12.5px;font-weight:500;padding:14px 16px 2px}
+#dumpInput{flex:1;min-height:240px;border:0;border-radius:0;background-color:transparent;
+  background-image:linear-gradient(transparent 31px,rgba(11,87,208,.13) 32px);
+  background-size:100% 32px;background-attachment:local;
+  padding:6px 30px 24px 72px;font-size:17px;line-height:32px;resize:none;width:100%}
+#dumpInput:focus{outline:none;border:0;box-shadow:none}
+@media(prefers-color-scheme:dark){
+  .notebook{background:#24231c;border-color:#3d3a2c}
+  .notebook-date{color:#b3a67f}
+  #dumpInput{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
+}
+@media(max-width:900px){#dumpInput{padding-left:66px}.notebook:before{left:48px}}
 /* tablet: icon rail */
 @media(max-width:1180px){
-  .cols{grid-template-columns:76px minmax(320px,400px) minmax(0,1fr)}
+  .cols{grid-template-columns:76px minmax(340px,440px) minmax(0,1fr)}
   .side .cat{justify-content:center;padding:0;border-radius:999px}
   .cat .lb,.cat .n,.side-label,.side-foot{display:none}
   .compose{padding:16px;border-radius:16px}
@@ -300,9 +342,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section class="panel mid" aria-label="Items">
       <div class="mid-tabs" id="midTabs" role="tablist">
         <button type="button" data-group="all" aria-pressed="true"><span class="ms">inbox</span><span class="lb">All</span></button>
-        <button type="button" data-group="action" aria-pressed="false"><span class="ms">check_circle</span><span class="lb">Action</span></button>
-        <button type="button" data-group="think" aria-pressed="false"><span class="ms">lightbulb</span><span class="lb">Think</span></button>
-        <button type="button" data-group="remember" aria-pressed="false"><span class="ms">bookmark</span><span class="lb">Remember</span></button>
+        <button type="button" data-group="action" aria-pressed="false"><span class="ms">check_circle</span><span class="lb" title="Todos and Projects — things to do">Do</span></button>
+        <button type="button" data-group="think" aria-pressed="false"><span class="ms">lightbulb</span><span class="lb" title="Ideas and Questions — things to explore">Explore</span></button>
+        <button type="button" data-group="remember" aria-pressed="false"><span class="ms">bookmark</span><span class="lb" title="Notes, Decisions and Learnings — things to keep">Keep</span></button>
       </div>
       <div class="list" id="noteList"></div>
     </section>
@@ -318,12 +360,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <div class="tab-panel" id="panelNew">
         <form class="dump-wrap" id="dumpForm">
           <h2>Dump your brain</h2>
-          <p class="sub">Messy is fine. The tool splits it and sorts it for you.</p>
-          <textarea id="dumpInput" placeholder="call bank tomorrow. idea for a receipt app. why is the build failing? decided to go with Gemini…" aria-label="Brain dump"></textarea>
+          <p class="sub">Messy is fine. Write like a notebook — the tool splits it and sorts it for you.</p>
+          <div class="notebook">
+            <div class="notebook-date" id="dumpDate"></div>
+            <textarea id="dumpInput" placeholder="call bank tomorrow&#10;idea for a receipt app&#10;why is the build failing?&#10;decided to go with Gemini…" aria-label="Brain dump"></textarea>
+          </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
             <button class="btn-ghost" id="aiOrganizeToggle" type="button" aria-pressed="true">✦ AI organize</button>
-            <span class="dump-hint">Enter = organize · Shift+Enter = new line</span>
+            <span class="dump-hint">Enter = new line · Ctrl+Enter = organize</span>
           </div>
           <div class="undo-row" id="undoRow"><button type="button" id="undoBtn">↩ Undo last organize</button></div>
         </form>
@@ -579,7 +624,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
         + '<div class="row-main"><div class="row-top">'
         + '<span class="row-title">'+esc(n.title||"Untitled")+'</span>'
         + '<span class="row-time">'+when(n.updated)+'</span></div>'
-        + '<div class="row-sub"><span class="chip">'+TYPES[n.type]
+        + '<div class="row-sub"><span class="chip chip-'+n.type+'">'+TYPES[n.type]
         + (n.type==="project"&&p.total?" "+p.done+"/"+p.total:"")+(done?" · done":"")+'</span>'
         + '<span class="row-snip">'+esc(snip)+'</span></div>'
         + (n.type==="project"&&p.total
@@ -883,7 +928,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     $("undoRow").classList.remove("show"); syncSelection(); toast("Undone ↩");
   });
   $("dumpInput").addEventListener("keydown",function(e){
-    if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("dumpForm").requestSubmit(); } });
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $("dumpForm").requestSubmit(); } });
   $("dumpForm").addEventListener("submit",function(e){
     e.preventDefault(); if(organizing) return;
     var text=$("dumpInput").value.trim();
@@ -1097,6 +1142,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){
       e.preventDefault(); $("searchInput").focus(); } });
 
+  $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   renderList(); renderEditor(); renderKey(); renderAiToggle(); renderChat(false);
   setRightTab("new");
 })();
