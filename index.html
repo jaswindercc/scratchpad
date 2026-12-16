@@ -532,6 +532,51 @@ html[data-theme="dark"]{--line:rgba(255,255,255,.18)}
 .searchbar{border:1px solid var(--line)!important}
 .list,.ed-scroll{scrollbar-gutter:stable}
 *{ -webkit-tap-highlight-color:transparent }
+
+/* ===== Gmail-inspired ===== */
+:root{--bg:#f6f8fc;--surface:#fff;--ink:#202124;--muted:#5f6368;--line:#dadce0;--blue:#0b57d0;--gmail-active:#c2e7ff;--gmail-hover:#eef2f8}
+html[data-theme="dark"]{--bg:#131314;--surface:#1e1f20;--ink:#e3e3e3;--muted:#9aa0a6;--line:#3c4043;--gmail-active:#004a77;--gmail-hover:#282a2c}
+body{background:var(--bg);font-family:"Google Sans",Roboto,Arial,sans-serif}
+.topbar{background:var(--bg);border:0;backdrop-filter:none;padding:8px 16px;gap:16px}
+.searchbar{background:#eaf1fb!important;border:0!important;border-radius:24px!important;height:48px;box-shadow:none;max-width:720px}
+html[data-theme="dark"] .searchbar{background:#282a2c!important}
+.searchbar:focus-within{background:var(--surface)!important;box-shadow:0 1px 6px rgba(32,33,36,.28)}
+.cols{gap:0;padding:0 12px 12px 0}
+.side{background:transparent;border:0;padding:8px 8px 8px 0}
+.compose{background:#c2e7ff!important;color:#001d35!important;border-radius:16px!important;height:56px;padding:0 24px!important;box-shadow:none;font-size:15px;margin:4px 0 16px 8px}
+.compose:hover{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cat{border:0!important;border-radius:0 16px 16px 0!important;height:32px;padding:0 12px 0 24px!important;font-size:14px;color:var(--ink)}
+.cat:hover{background:var(--gmail-hover);border:0!important}
+.cat.active{background:var(--gmail-active)!important;color:#001d35!important;font-weight:700}
+html[data-theme="dark"] .cat.active{color:#c2e7ff!important}
+.cat .n{padding-right:22px;font-size:12px}
+.side-label{padding:14px 12px 4px 24px;font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mid{margin-right:12px}
+.mid-tabs{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;padding:0;gap:0}
+.mid-tabs button{flex:1;border-radius:0!important;padding:14px 8px!important;font-size:14px;color:var(--muted);border-bottom:3px solid transparent!important;background:transparent!important;box-shadow:none!important}
+.mid-tabs button:hover{background:var(--gmail-hover);color:var(--ink)}
+.mid-tabs button.active{color:var(--blue)!important;border-bottom:3px solid var(--blue)!important;background:transparent!important;box-shadow:none!important}
+.list{padding:0}
+.row{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;margin:0;padding:8px 12px!important;background:var(--surface);min-height:40px}
+.row:hover{box-shadow:inset 1px 0 0 var(--line),inset -1px 0 0 var(--line),0 1px 3px rgba(60,64,67,.25);border-color:var(--line)!important;position:relative;z-index:1}
+.row.sel{background:#e8f0fe!important;box-shadow:inset 3px 0 0 var(--blue)}
+html[data-theme="dark"] .row.sel{background:#303a4a!important}
+.row-title{font-size:14px;color:var(--ink)}
+.row-snip{color:var(--muted);font-size:13px}
+.row-time{font-size:12px;color:var(--muted);text-align:right}
+.chip{border:0!important;border-radius:4px!important;font-size:11px;padding:1px 6px!important}
+.right-tabs{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;padding:0 8px;gap:2px}
+.right-tabs button{border-radius:8px 8px 0 0!important;padding:10px 14px!important;color:var(--muted);background:transparent!important;box-shadow:none!important}
+.right-tabs button.active{color:var(--blue)!important;border-bottom:3px solid var(--blue)!important;background:transparent!important}
+.type-nav,.dump-type-nav{background:transparent!important;border:0!important;padding:8px 0;gap:6px;flex-wrap:wrap}
+.type-nav button,.dump-type-nav button{border:1px solid var(--line)!important;border-radius:8px!important;padding:6px 10px!important;color:var(--muted);background:var(--surface)!important}
+.type-nav button.active,.dump-type-nav button.active{background:var(--gmail-active)!important;color:#001d35!important;border-color:transparent!important;box-shadow:none!important}
+.notebook{border:1px solid var(--line)!important;border-radius:8px!important;box-shadow:none!important}
+.btn-blue{background:var(--blue)!important;border-radius:999px!important;box-shadow:none}
+.icon-btn,.key-chip{border:0!important;background:transparent!important}
+.icon-btn:hover{background:var(--gmail-hover)!important}
+.settings{border-radius:28px!important}
 </style>
 </head>
 <body data-view="list">
