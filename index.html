@@ -643,6 +643,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
                 <option value="semi">6-month</option>
                 <option value="monthly">Monthly</option>
               </select>
+              <label style="font-size:13px;color:var(--muted)">Due <input type="month" id="goalDue" class="area-sel" style="padding:7px 10px" /></label>
               <input type="range" id="goalProgress" min="0" max="100" step="5" aria-label="Goal progress" />
               <b id="goalPct">0%</b>
             </div>
@@ -968,7 +969,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
         +'<button type="button" class="btn-ghost" data-newgoal="'+a.id+'" style="padding:5px 11px;flex:none">＋ Goal</button></div>'
         + g.map(function(n){
             return '<div class="trk-goal" data-trkgoal="'+n.id+'"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎯 '+esc(n.title||"Goal")+'</span>'
-              +'<span class="chip">'+({yearly:"Yearly",semi:"6-month",monthly:"Monthly"}[n.horizon]||"Yearly")+'</span>'
+              +'<span class="chip">'+({yearly:"Yearly",semi:"6-month",monthly:"Monthly"}[n.horizon]||"Yearly")
+              +(n.due?" · due "+new Date(n.due+"-02").toLocaleDateString(undefined,{month:"short",year:"numeric"}):" · no due date")+'</span>'
               +'<b>'+(n.progress||0)+'%</b></div>';
           }).join("");
     }).join("");
@@ -1190,7 +1192,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       return '<button type="button" class="btn-ghost" data-convert="'+c[0]+'">'+c[1]+'</button>'; }).join("");
     renderSubtasks(n); renderTable(n);
     $("goalRow").hidden=!n.goal;
-    if(n.goal){ $("goalHorizon").value=n.horizon||"yearly";
+    if(n.goal){ $("goalHorizon").value=n.horizon||"yearly"; $("goalDue").value=n.due||"";
       $("goalProgress").value=n.progress||0; $("goalPct").textContent=(n.progress||0)+"%"; }
     $("areaSel").innerHTML='<option value="">Area: auto'+(areaOf(n)?" ("+areaOf(n)+")":"")+'</option>'
       +AREAS.map(function(a){return '<option value="'+a.id+'"'+(n.area===a.id?" selected":"")+'>'+a.label+'</option>';}).join("");
@@ -1244,6 +1246,9 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   });
   $("goalHorizon").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return; n.horizon=this.value; touch(n);
+  });
+  $("goalDue").addEventListener("change",function(){
+    var n=noteById(selectedId); if(!n) return; n.due=this.value; touch(n);
   });
   $("goalProgress").addEventListener("input",function(){
     var n=noteById(selectedId); if(!n) return;
