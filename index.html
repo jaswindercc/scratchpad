@@ -203,6 +203,38 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
+  /* ---------- clean layout ---------- */
+  .pad-head{padding:14px 14px 8px}
+  .brand{margin-bottom:11px}
+  .brand h1{font-size:17px}
+  .dump{padding:9px 10px;border-radius:16px}
+  .dump textarea{min-height:46px;font-size:15px}
+  .dump-row{gap:8px}
+  .dump-hint{display:none}
+  .ai-toggle{padding:5px 10px;min-height:32px}
+  .add-btn{padding:6px 14px}
+  .search{margin-top:9px;border-radius:999px}
+  .filters{flex-wrap:nowrap;overflow-x:auto;padding:10px 14px 6px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:5px 11px;font-size:12.5px;min-height:32px}
+  .list{padding:8px 12px 14px;gap:7px}
+  .card{padding:10px 12px;border-radius:13px}
+  .card h3{font-size:14.5px}
+  .card p{-webkit-line-clamp:1;font-size:12.5px}
+  .type-tag{font-size:10.5px}
+  .pad-foot{padding:9px 14px}
+  .pad-foot .ghost{padding:5px 9px;font-size:12.5px;min-height:32px}
+  .save-note{display:none}
+  .ed-bar{padding:9px 14px;gap:8px}
+  .type-select{border:1px solid var(--line);background:var(--card);border-radius:999px;
+    padding:6px 30px 6px 12px;font-size:13px;font-weight:700;min-height:34px;cursor:pointer}
+  .sw{width:21px;height:21px;min-height:21px}
+  .ed-body{padding:22px clamp(20px,5vw,54px) 36px}
+  .ed-meta{margin-bottom:12px}
+  .suggest{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .suggest::-webkit-scrollbar{display:none}
+  .suggest button{flex:none}
+  .ai-head{padding:12px 14px 9px}
   @media (max-width:1180px){.cols{grid-template-columns:300px minmax(0,1fr) 330px}}
   @media (max-width:920px){
     .cols{grid-template-columns:minmax(0,1fr)}
@@ -235,10 +267,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </span>
           <h1>Scratchpad</h1>
-          <span class="test-tag">GITHUB PAGES TEST</span>
         </div>
         <form class="dump" id="dumpForm">
-          <textarea id="dumpInput" rows="3" placeholder="Dump your brain here… messy is fine.&#10;call bank, idea for an app, why is X failing?" autocomplete="off" aria-label="Brain dump"></textarea>
+          <textarea id="dumpInput" rows="2" placeholder="Dump your brain here… messy is fine.&#10;call bank, idea for an app, why is X failing?" autocomplete="off" aria-label="Brain dump"></textarea>
           <div class="dump-row">
             <button class="ai-toggle" id="aiOrganizeToggle" type="button" aria-pressed="true" title="AI splits and sorts your dump. Off = instant rules, private.">✦ AI organize</button>
             <span class="dump-hint">Enter = organize · Shift+Enter = new line</span>
@@ -257,7 +288,7 @@
         <div class="row">
           <button class="ghost" id="exportBtn" type="button">⬇ Backup</button>
           <button class="ghost" id="importBtn" type="button">⬆ Restore</button>
-          <button class="ghost" id="downloadBtn" type="button">Download index.html</button>
+          <button class="ghost" id="downloadBtn" type="button">index.html</button>
           <input type="file" id="importFile" accept="application/json,.json" hidden />
         </div>
         <p class="save-note">Saved in <b>this browser only</b> — no account, no server. Back up before clearing browser data. The downloaded file is this whole app, ready for a GitHub repo.</p>
@@ -267,15 +298,15 @@
     <!-- MIDDLE: editor -->
     <section class="editor" aria-label="Editor">
       <div class="ed-bar" id="edBar" hidden>
-        <div class="seg" id="edType" role="group" aria-label="Entry type">
-          <button type="button" data-type="note">Note</button>
-          <button type="button" data-type="todo">Todo</button>
-          <button type="button" data-type="idea">Idea</button>
-          <button type="button" data-type="project">Project</button>
-          <button type="button" data-type="decision">Decision</button>
-          <button type="button" data-type="learning">Learning</button>
-          <button type="button" data-type="question">Question</button>
-        </div>
+        <select class="type-select" id="edType" aria-label="Entry type">
+          <option value="note">📝 Note</option>
+          <option value="todo">✓ Todo</option>
+          <option value="idea">💡 Idea</option>
+          <option value="project">🗂 Project</option>
+          <option value="decision">⚖️ Decision</option>
+          <option value="learning">🌱 Learning</option>
+          <option value="question">❓ Question</option>
+        </select>
         <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
         <span class="spacer"></span>
         <button class="tool" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
@@ -399,7 +430,7 @@
 
   var state = load();
   var selectedId = state.notes.length ? state.notes[0].id : null;
-  var filter = "all", query = "", aiCtx = "open", busy = false, deleteArmed = false, organizing = false, lastUndo = null;
+  var filter = "all", query = "", aiCtx = "open", busy = false, deleteArmed = false, organizing = false, lastUndo = null, lastEditorId = null;
 
   function load(){
     try{
@@ -529,14 +560,14 @@
     $("edBar").hidden = !n;
     $("edBodyWrap").hidden = !n;
     $("edEmpty").style.display = n ? "none" : "";
-    if(!n) return;
+    if(!n){ lastEditorId = null; return; }
     deleteArmed = false;
     var del = $("deleteBtn"); del.textContent = "Delete"; del.classList.remove("armed");
-    if(document.activeElement !== $("edTitle")) $("edTitle").value = n.title;
-    if(document.activeElement !== $("edBody")) $("edBody").value = n.body;
-    Array.prototype.forEach.call($("edType").children, function(b){
-      b.setAttribute("aria-pressed", b.dataset.type === n.type ? "true" : "false");
-    });
+    var switched = lastEditorId !== n.id;
+    lastEditorId = n.id;
+    if(switched || document.activeElement !== $("edTitle")) $("edTitle").value = n.title;
+    if(switched || document.activeElement !== $("edBody")) $("edBody").value = n.body;
+    $("edType").value = n.type;
     $("swatches").innerHTML = Object.keys(COLORS).map(function(c){
       return '<button type="button" class="sw" data-color="'+c+'" title="'+c+'" aria-label="Colour '+c+'"'
         + ' aria-pressed="'+(n.color===c)+'" style="background:'+COLORS[c]+'"></button>';
@@ -805,10 +836,18 @@
       $("dumpInput").focus();
     }
   });
-  $("searchInput").addEventListener("input", function(){ query = this.value.trim(); renderList(); });
+  function syncSelectionToView(){
+    var items = sorted().filter(matches);
+    var stillVisible = items.some(function(n){ return n.id === selectedId; });
+    if(!stillVisible) selectedId = items.length ? items[0].id : null;
+    renderList(); renderEditor();
+  }
+  $("searchInput").addEventListener("input", function(){
+    query = this.value.trim(); syncSelectionToView();
+  });
   $("filters").addEventListener("click", function(e){
     var b = e.target.closest("button[data-filter]"); if(!b) return;
-    filter = b.dataset.filter; renderList();
+    filter = b.dataset.filter; syncSelectionToView();
   });
   $("noteList").addEventListener("click", function(e){
     var c = e.target.closest(".card"); if(!c) return;
@@ -827,10 +866,10 @@
     $("edMeta").textContent = TYPES[n.type] + " · edited " + when(n.updated)
       + " · " + words + (words===1?" word":" words") + " · autosaved";
   });
-  $("edType").addEventListener("click", function(e){
-    var b = e.target.closest("button[data-type]"); var n = noteById(selectedId);
-    if(!b || !n) return;
-    n.type = b.dataset.type; if(n.type !== "todo") n.done = false;
+  $("edType").addEventListener("change", function(){
+    var n = noteById(selectedId);
+    if(!n || !TYPES[this.value]) return;
+    n.type = this.value; if(n.type !== "todo") n.done = false;
     if(!n.body.trim() && TEMPLATES[n.type]) n.body = TEMPLATES[n.type];
     touch(n);
   });
