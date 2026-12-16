@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Scratchpad</title>
+<style>
+  :root{
+    --bg:#f2f2f4; --panel:#fbfbfc; --editor:#ffffff; --ink:#17171a; --muted:#6e6e76;
+    --line:#e3e3e8; --accent:#d9a400; --accent-ink:#3d2f00; --accent-soft:#fdf3d3;
+    --chip:#ececf0; --card:#ffffff; --card-hover:#f7f7fa; --sel:#fdf3d3;
+    --user-bubble:#17171a; --user-ink:#ffffff; --ai-bubble:#f0f0f4;
+    --danger:#c62f3b; --ok:#1d8a4e; --shadow:0 10px 34px rgba(20,20,30,.14);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c0c0e; --panel:#141417; --editor:#101013; --ink:#f2f2f4; --muted:#9a9aa3;
+      --line:#26262c; --accent:#f0c22e; --accent-ink:#2a2000; --accent-soft:#2e270f;
+      --chip:#1e1e23; --card:#1a1a1f; --card-hover:#202027; --sel:#2e270f;
+      --user-bubble:#f0c22e; --user-ink:#241b00; --ai-bubble:#1d1d23;
+      --danger:#ff6b74; --ok:#3ecf7f; --shadow:0 10px 34px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none;min-height:36px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  ::placeholder{color:var(--muted)}
+
+  .app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .cols{display:grid;grid-template-columns:330px minmax(0,1fr) 372px;min-height:0}
+
+  /* ---------- left: pad ---------- */
+  .pad{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .pad-head{padding:16px 16px 10px}
+  .brand{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .brand .mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+  .brand .mark svg{width:17px;height:17px;stroke:var(--accent-ink)}
+  .brand h1{font-size:19px;margin:0;letter-spacing:-.02em}
+  .brand .test-tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:3px 8px}
+  .dump{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .dump input{width:100%;border:0;background:none;font-size:16px;padding:4px 2px 8px;min-height:36px}
+  .dump input:focus{outline:none}
+  .dump-row{display:flex;align-items:center;gap:6px}
+  .seg{display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+  .seg button{border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--muted);min-height:32px;white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .add-btn{margin-left:auto;background:var(--accent);color:var(--accent-ink);font-weight:700;
+    border-radius:999px;padding:7px 16px;font-size:14px;min-height:36px}
+  .add-btn:active{transform:scale(.97)}
+  .search{margin-top:12px;display:flex;align-items:center;gap:7px;background:var(--chip);border-radius:10px;padding:0 11px}
+  .search svg{width:15px;height:15px;stroke:var(--muted);flex:none}
+  .search input{border:0;background:none;width:100%;padding:9px 0;font-size:14px;min-height:38px}
+  .search input:focus{outline:none}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 4px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;
+    font-size:13px;font-weight:600;color:var(--muted);min-height:36px}
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .chip .n{opacity:.65;font-weight:500;margin-left:3px}
+  .list{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px}
+  .card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 13px;width:100%;display:block;position:relative}
+  .card:hover{background:var(--card-hover)}
+  .card.sel{background:var(--sel);border-color:var(--accent)}
+  .card .top{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .type-tag{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .card .when{margin-left:auto;font-size:12px;color:var(--muted);flex:none}
+  .card h3{margin:0;font-size:15px;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .card.done h3{text-decoration:line-through;color:var(--muted)}
+  .card p{margin:3px 0 0;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .pin-flag{color:var(--accent);font-size:12px}
+  .empty{padding:34px 22px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:34px;margin-bottom:8px}
+  .empty p{margin:4px 0;font-size:14px}
+  .empty b{color:var(--ink)}
+  .pad-foot{border-top:1px solid var(--line);padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .pad-foot .row{display:flex;gap:6px;flex-wrap:wrap}
+  .ghost{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 11px;
+    font-size:13px;font-weight:600;min-height:36px}
+  .ghost:hover{border-color:var(--muted)}
+  .save-note{font-size:12px;color:var(--muted);margin:8px 2px 0}
+
+  /* ---------- middle: editor ---------- */
+  .editor{background:var(--editor);display:flex;flex-direction:column;min-height:0}
+  .ed-bar{display:flex;align-items:center;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .ed-bar .spacer{flex:1}
+  .tool{border-radius:9px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--muted);min-height:36px;
+    display:inline-flex;align-items:center;gap:6px}
+  .tool:hover{background:var(--chip);color:var(--ink)}
+  .tool[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+  .tool.danger:hover{background:transparent;color:var(--danger)}
+  .tool.armed{color:#fff;background:var(--danger)}
+  .swatches{display:flex;gap:5px;align-items:center;padding:0 4px}
+  .sw{width:27px;height:27px;min-height:27px;border-radius:50%;border:2px solid transparent;padding:0}
+  .sw[aria-pressed="true"]{border-color:var(--ink)}
+  .ed-body{flex:1;overflow-y:auto;padding:26px clamp(20px,5vw,54px) 40px;display:flex;flex-direction:column}
+  .ed-meta{font-size:12.5px;color:var(--muted);text-align:center;margin-bottom:18px}
+  #edTitle{border:0;background:none;font-size:clamp(24px,3.4vw,32px);font-weight:700;letter-spacing:-.025em;
+    width:100%;padding:0 0 8px;line-height:1.2}
+  #edTitle:focus{outline:none}
+  #edBody{border:0;background:none;resize:none;width:100%;flex:1;min-height:300px;font-size:16.5px;line-height:1.65;padding:0}
+  #edBody:focus{outline:none}
+  .ed-empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px}
+  .ed-empty .big{font-size:40px;margin-bottom:10px}
+  .ed-empty p{margin:4px 0}
+  .done-toggle{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
+    border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 9px;min-height:38px;background:var(--card)}
+  .done-toggle .ring{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:12px;color:transparent}
+  .done-toggle[aria-pressed="true"] .ring{background:var(--ok);border-color:var(--ok);color:#fff}
+
+  /* ---------- right: AI ---------- */
+  .ai{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .ai-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+  .ai-title{display:flex;align-items:center;gap:8px}
+  .ai-title h2{font-size:16px;margin:0;letter-spacing:-.01em}
+  .status-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+  .status-dot.on{background:var(--ok)}
+  .ai-sub{font-size:12.5px;color:var(--muted);margin:3px 0 10px}
+  .ctx-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ctx-row .lbl{font-size:12.5px;font-weight:600;color:var(--muted)}
+  .key-btn{margin-left:auto;font-size:13px;font-weight:700;color:var(--accent-ink);background:var(--accent);
+    border-radius:999px;padding:6px 13px;min-height:36px}
+  @media (prefers-color-scheme: dark){.key-btn{color:var(--accent-ink)}}
+  .key-panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+  .key-panel[hidden]{display:none}
+  .key-panel label{display:block;font-size:12.5px;font-weight:700;margin:0 0 5px}
+  .key-panel input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--editor);
+    padding:9px 11px;font-size:14px;min-height:40px;margin-bottom:10px}
+  .key-panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 11px;line-height:1.55}
+  .key-panel .hint b{color:var(--ink)}
+  .key-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .primary{background:var(--ink);color:var(--bg);font-weight:700;border-radius:9px;padding:8px 15px;min-height:38px}
+  .chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:92%;border-radius:16px;padding:11px 14px;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+  .msg.user{align-self:flex-end;background:var(--user-bubble);color:var(--user-ink);border-bottom-right-radius:5px;white-space:pre-wrap}
+  .msg.model{align-self:flex-start;background:var(--ai-bubble);border-bottom-left-radius:5px}
+  .msg.model ul{margin:4px 0;padding-left:18px}
+  .msg.model p{margin:4px 0}
+  .msg.error{align-self:stretch;background:transparent;border:1px solid var(--danger);color:var(--danger);max-width:100%}
+  .msg-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .msg-actions button{font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:5px 11px;min-height:32px}
+  .typing{align-self:flex-start;color:var(--muted);font-size:14px;padding:4px 6px}
+  .typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin-right:3px;animation:blink 1.1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}
+  .suggest button{font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:7px 12px;min-height:36px}
+  .suggest button:hover{border-color:var(--accent)}
+  .composer{border-top:1px solid var(--line);padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;gap:8px;align-items:flex-end}
+  .composer textarea{flex:1;border:1px solid var(--line);border-radius:14px;background:var(--card);
+    padding:10px 13px;font-size:15px;resize:none;max-height:120px;min-height:44px}
+  .send{background:var(--accent);color:var(--accent-ink);font-weight:800;border-radius:14px;
+    padding:0 18px;min-height:44px;font-size:15px}
+  .send:disabled{opacity:.45;cursor:default}
+
+  /* ---------- mobile nav / toast ---------- */
+  .tabbar{display:none}
+  .toast{position:fixed;left:50%;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;
+    padding:11px 18px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+    transition:opacity .22s,transform .22s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  @media (max-width:1180px){.cols{grid-template-columns:300px minmax(0,1fr) 330px}}
+  @media (max-width:920px){
+    .cols{grid-template-columns:minmax(0,1fr)}
+    .pad,.editor,.ai{display:none;border:0}
+    body[data-view="pad"] .pad{display:flex}
+    body[data-view="note"] .editor{display:flex}
+    body[data-view="ai"] .ai{display:flex}
+    .tabbar{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--panel);
+      border-top:1px solid var(--line);
+      padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+    .tabbar button{padding:9px 4px 7px;font-size:12px;font-weight:700;color:var(--muted);
+      display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+    .tabbar button .ic{font-size:19px;line-height:1}
+    .tabbar button[aria-pressed="true"]{color:var(--ink)}
+    .tabbar button[aria-pressed="true"] .ic{color:var(--accent)}
+    .pad-foot{padding-bottom:10px}
+    .composer{padding-bottom:12px}
+  }
+</style>
+</head>
+<body data-view="pad">
+<div class="app">
+  <div class="cols">
+
+    <!-- LEFT: the pad -->
+    <section class="pad" aria-label="Your scratchpad">
+      <div class="pad-head">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </span>
+          <h1>Scratchpad</h1>
+          <span class="test-tag">GITHUB PAGES TEST</span>
+        </div>
+        <form class="dump" id="dumpForm">
+          <input id="dumpInput" type="text" placeholder="Dump it here — idea, todo, anything…" autocomplete="off" aria-label="Quick dump" />
+          <div class="dump-row">
+            <div class="seg" id="dumpType" role="group" aria-label="Entry type">
+              <button type="button" data-type="idea" aria-pressed="true">Idea</button>
+              <button type="button" data-type="todo" aria-pressed="false">Todo</button>
+              <button type="button" data-type="note" aria-pressed="false">Note</button>
+            </div>
+            <button class="add-btn" type="submit">Add ↵</button>
+          </div>
+        </form>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" placeholder="Search the pad" aria-label="Search" />
+        </div>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filter entries"></div>
+      <div class="list" id="noteList"></div>
+      <div class="pad-foot">
+        <div class="row">
+          <button class="ghost" id="exportBtn" type="button">⬇ Backup</button>
+          <button class="ghost" id="importBtn" type="button">⬆ Restore</button>
+          <button class="ghost" id="downloadBtn" type="button">Download index.html</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden />
+        </div>
+        <p class="save-note">Saved in <b>this browser only</b> — no account, no server. Back up before clearing browser data. The downloaded file is this whole app, ready for a GitHub repo.</p>
+      </div>
+    </section>
+
+    <!-- MIDDLE: editor -->
+    <section class="editor" aria-label="Editor">
+      <div class="ed-bar" id="edBar" hidden>
+        <div class="seg" id="edType" role="group" aria-label="Entry type">
+          <button type="button" data-type="idea">Idea</button>
+          <button type="button" data-type="todo">Todo</button>
+          <button type="button" data-type="note">Note</button>
+        </div>
+        <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
+        <span class="spacer"></span>
+        <button class="tool" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
+        <button class="tool danger" id="deleteBtn" type="button">Delete</button>
+      </div>
+      <div class="ed-body" id="edBodyWrap" hidden>
+        <div class="ed-meta" id="edMeta"></div>
+        <input id="edTitle" type="text" placeholder="Title" aria-label="Title" autocomplete="off" />
+        <div id="doneRow" hidden style="margin:2px 0 14px">
+          <button class="done-toggle" id="doneBtn" type="button" aria-pressed="false">
+            <span class="ring">✓</span><span id="doneLabel">Mark done</span>
+          </button>
+        </div>
+        <textarea id="edBody" placeholder="Write it out… autosaves as you type." aria-label="Body"></textarea>
+      </div>
+      <div class="ed-empty" id="edEmpty">
+        <div>
+          <div class="big">✏️</div>
+          <p><b>Nothing open.</b></p>
+          <p>Dump something on the left, or tap an entry to open it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: AI -->
+    <aside class="ai" aria-label="AI chat">
+      <div class="ai-head">
+        <div class="ai-title">
+          <span class="status-dot" id="keyDot"></span>
+          <h2>AI sidekick</h2>
+          <button class="tool" id="clearChatBtn" type="button" style="margin-left:auto">Clear</button>
+        </div>
+        <p class="ai-sub" id="keyStatus">No key yet — add your own Gemini key to switch AI on.</p>
+        <div class="ctx-row">
+          <span class="lbl">Reads:</span>
+          <div class="seg" id="ctxSeg" role="group" aria-label="What the AI reads">
+            <button type="button" data-ctx="open" aria-pressed="true">Open</button>
+            <button type="button" data-ctx="pad" aria-pressed="false">Whole pad</button>
+            <button type="button" data-ctx="none" aria-pressed="false">None</button>
+          </div>
+          <button class="key-btn" id="keyToggle" type="button">🔑 Key</button>
+        </div>
+        <div class="key-panel" id="keyPanel" hidden>
+          <label for="keyInput">Gemini API key</label>
+          <input id="keyInput" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false" aria-label="Gemini API key" />
+          <label for="modelInput">Model</label>
+          <input id="modelInput" type="text" autocomplete="off" spellcheck="false" aria-label="Model" />
+          <p class="hint">
+            Get a free key in <b>Google AI Studio → Get API key</b>. It is stored
+            <b>only in this browser</b> and sent only to Google when you chat.
+            <b>Never</b> put it in the GitHub repo or send it in a chat.
+          </p>
+          <div class="key-actions">
+            <button class="primary" id="keySave" type="button">Save key</button>
+            <button class="ghost" id="keyRemove" type="button">Remove key</button>
+          </div>
+        </div>
+      </div>
+      <div class="chat" id="chatLog"></div>
+      <div class="suggest" id="suggest">
+        <button type="button">Turn this into todos</button>
+        <button type="button">Expand this idea</button>
+        <button type="button">Summarize my pad</button>
+        <button type="button">What should I do first?</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <textarea id="chatInput" rows="1" placeholder="Ask about your ideas…" aria-label="Message the AI"></textarea>
+        <button class="send" id="sendBtn" type="submit">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <nav class="tabbar" aria-label="Views">
+    <button type="button" data-view="pad" aria-pressed="true"><span class="ic">🗒</span>Pad</button>
+    <button type="button" data-view="note" aria-pressed="false"><span class="ic">✏️</span>Note</button>
+    <button type="button" data-view="ai" aria-pressed="false"><span class="ic">✦</span>AI</button>
+  </nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+  "use strict";
+  var STORE = "scratchpad-test-v1";
+  var COLORS = { none:"#b9b9c2", yellow:"#e8b90a", pink:"#ef7aa5", blue:"#5b9cf5", green:"#4cc38a", purple:"#a07ef0" };
+  var TYPES = { idea:"Idea", todo:"Todo", note:"Note" };
+  var FILTERS = [
+    { id:"all", label:"All" }, { id:"idea", label:"Ideas" }, { id:"todo", label:"Todos" },
+    { id:"note", label:"Notes" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
+  ];
+
+  var state = load();
+  var selectedId = state.notes.length ? state.notes[0].id : null;
+  var filter = "all", query = "", dumpType = "idea", aiCtx = "open", busy = false, deleteArmed = false;
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && Array.isArray(s.notes)){
+          return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
+                   key:s.key||"", model:s.model||"gemini-2.5-flash" };
+        }
+      }
+    }catch(e){}
+    return { notes:[], chat:[], key:"", model:"gemini-2.5-flash" };
+  }
+  function save(){
+    try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
+  }
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function noteById(id){ for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) return state.notes[i]; return null; }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+  function when(ts){
+    var d = new Date(ts), now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var yest = new Date(now); yest.setDate(now.getDate()-1);
+    if(sameDay) return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    if(d.toDateString() === yest.toDateString()) return "Yesterday";
+    return d.toLocaleDateString([], {month:"short", day:"numeric",
+      year: d.getFullYear()!==now.getFullYear() ? "numeric" : undefined});
+  }
+  function sorted(){
+    return state.notes.slice().sort(function(a,b){
+      if(a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if(a.done !== b.done) return a.done ? 1 : -1;
+      return b.updated - a.updated;
+    });
+  }
+  function matches(n){
+    if(filter==="pinned" && !n.pinned) return false;
+    if(filter==="done" && !n.done) return false;
+    if(TYPES[filter] && n.type !== filter) return false;
+    if(query){
+      var hay = (n.title + " " + n.body).toLowerCase();
+      if(hay.indexOf(query.toLowerCase()) === -1) return false;
+    }
+    return true;
+  }
+  function countFor(f){
+    return state.notes.filter(function(n){
+      if(f==="all") return true;
+      if(f==="pinned") return n.pinned;
+      if(f==="done") return n.done;
+      return n.type === f;
+    }).length;
+  }
+
+  /* ---------- list ---------- */
+  function renderFilters(){
+    $("filters").innerHTML = FILTERS.map(function(f){
+      return '<button type="button" class="chip" data-filter="'+f.id+'" aria-pressed="'+(filter===f.id)+'">'
+        + f.label + '<span class="n">'+countFor(f.id)+'</span></button>';
+    }).join("");
+  }
+  function renderList(){
+    renderFilters();
+    var items = sorted().filter(matches);
+    var el = $("noteList");
+    if(!state.notes.length){
+      el.innerHTML = '<div class="empty"><div class="big">💭</div>'
+        + '<p><b>Your head, emptied here.</b></p>'
+        + '<p>Dump the first idea above and press Enter.<br>It saves in this browser, instantly.</p></div>';
+      return;
+    }
+    if(!items.length){
+      el.innerHTML = '<div class="empty"><div class="big">🔍</div><p><b>Nothing matches.</b></p>'
+        + '<p>Try another search or filter.</p></div>';
+      return;
+    }
+    el.innerHTML = items.map(function(n){
+      var preview = n.body.replace(/\s+/g," ").trim();
+      return '<button type="button" class="card'+(n.id===selectedId?" sel":"")+(n.done?" done":"")+'" data-id="'+n.id+'">'
+        + '<span class="top"><span class="dot" style="background:'+(COLORS[n.color]||COLORS.none)+'"></span>'
+        + '<span class="type-tag">'+TYPES[n.type]+(n.done?" · done":"")+'</span>'
+        + (n.pinned ? '<span class="pin-flag">📌</span>' : '')
+        + '<span class="when">'+when(n.updated)+'</span></span>'
+        + '<h3>'+esc(n.title || "Untitled")+'</h3>'
+        + (preview ? '<p>'+esc(preview)+'</p>' : '')
+        + '</button>';
+    }).join("");
+  }
+
+  /* ---------- editor ---------- */
+  function renderEditor(){
+    var n = noteById(selectedId);
+    $("edBar").hidden = !n;
+    $("edBodyWrap").hidden = !n;
+    $("edEmpty").style.display = n ? "none" : "";
+    if(!n) return;
+    deleteArmed = false;
+    var del = $("deleteBtn"); del.textContent = "Delete"; del.classList.remove("armed");
+    if(document.activeElement !== $("edTitle")) $("edTitle").value = n.title;
+    if(document.activeElement !== $("edBody")) $("edBody").value = n.body;
+    Array.prototype.forEach.call($("edType").children, function(b){
+      b.setAttribute("aria-pressed", b.dataset.type === n.type ? "true" : "false");
+    });
+    $("swatches").innerHTML = Object.keys(COLORS).map(function(c){
+      return '<button type="button" class="sw" data-color="'+c+'" title="'+c+'" aria-label="Colour '+c+'"'
+        + ' aria-pressed="'+(n.color===c)+'" style="background:'+COLORS[c]+'"></button>';
+    }).join("");
+    $("pinBtn").setAttribute("aria-pressed", n.pinned ? "true" : "false");
+    $("pinBtn").textContent = n.pinned ? "📌 Pinned" : "📌 Pin";
+    $("doneRow").hidden = n.type !== "todo";
+    $("doneBtn").setAttribute("aria-pressed", n.done ? "true" : "false");
+    $("doneLabel").textContent = n.done ? "Done — tap to reopen" : "Mark done";
+    var words = (n.title + " " + n.body).trim().split(/\s+/).filter(Boolean).length;
+    $("edMeta").textContent = TYPES[n.type] + " · edited " + when(n.updated)
+      + " · " + words + (words===1?" word":" words") + " · autosaved";
+  }
+  function select(id, view){
+    selectedId = id;
+    renderList(); renderEditor();
+    if(view) setView(view);
+  }
+  function touch(n){ n.updated = Date.now(); save(); renderList(); renderEditor(); }
+
+  function addNote(type, title, body){
+    var n = { id:uid(), type:type, title:title||"", body:body||"", color:"none",
+              pinned:false, done:false, created:Date.now(), updated:Date.now() };
+    state.notes.unshift(n); save();
+    return n;
+  }
+
+  /* ---------- views (mobile) ---------- */
+  function setView(v){
+    document.body.dataset.view = v;
+    Array.prototype.forEach.call(document.querySelectorAll(".tabbar button"), function(b){
+      b.setAttribute("aria-pressed", b.dataset.view === v ? "true" : "false");
+    });
+  }
+  document.querySelector(".tabbar").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-view]"); if(b) setView(b.dataset.view);
+  });
+
+  /* ---------- dump / search / filters ---------- */
+  $("dumpType").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-type]"); if(!b) return;
+    dumpType = b.dataset.type;
+    Array.prototype.forEach.call(this.children, function(x){
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    $("dumpInput").focus();
+  });
+  $("dumpForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = $("dumpInput").value.trim();
+    if(!text){ $("dumpInput").focus(); return; }
+    var n = addNote(dumpType, text, "");
+    $("dumpInput").value = "";
+    filter = "all"; query = ""; $("searchInput").value = "";
+    select(n.id);
+    toast(TYPES[dumpType] + " added ✓");
+    if(window.innerWidth > 920) $("edBody").focus();
+  });
+  $("searchInput").addEventListener("input", function(){ query = this.value.trim(); renderList(); });
+  $("filters").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-filter]"); if(!b) return;
+    filter = b.dataset.filter; renderList();
+  });
+  $("noteList").addEventListener("click", function(e){
+    var c = e.target.closest(".card"); if(!c) return;
+    select(c.dataset.id, window.innerWidth <= 920 ? "note" : null);
+  });
+
+  /* ---------- editor events ---------- */
+  $("edTitle").addEventListener("input", function(){
+    var n = noteById(selectedId); if(!n) return;
+    n.title = this.value; n.updated = Date.now(); save(); renderList();
+  });
+  $("edBody").addEventListener("input", function(){
+    var n = noteById(selectedId); if(!n) return;
+    n.body = this.value; n.updated = Date.now(); save(); renderList();
+    var words = (n.title + " " + n.body).trim().split(/\s+/).filter(Boolean).length;
+    $("edMeta").textContent = TYPES[n.type] + " · edited " + when(n.updated)
+      + " · " + words + (words===1?" word":" words") + " · autosaved";
+  });
+  $("edType").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-type]"); var n = noteById(selectedId);
+    if(!b || !n) return;
+    n.type = b.dataset.type; if(n.type !== "todo") n.done = false;
+    touch(n);
+  });
+  $("swatches").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-color]"); var n = noteById(selectedId);
+    if(!b || !n) return;
+    n.color = b.dataset.color; touch(n);
+  });
+  $("pinBtn").addEventListener("click", function(){
+    var n = noteById(selectedId); if(!n) return;
+    n.pinned = !n.pinned; touch(n);
+    toast(n.pinned ? "Pinned 📌" : "Unpinned");
+  });
+  $("doneBtn").addEventListener("click", function(){
+    var n = noteById(selectedId); if(!n) return;
+    n.done = !n.done; touch(n);
+    toast(n.done ? "Done ✓ Nice." : "Reopened");
+  });
+  $("deleteBtn").addEventListener("click", function(){
+    var n = noteById(selectedId); if(!n) return;
+    if(!deleteArmed){
+      deleteArmed = true;
+      this.textContent = "Tap again to delete"; this.classList.add("armed");
+      var btn = this;
+      setTimeout(function(){ deleteArmed=false; btn.textContent="Delete"; btn.classList.remove("armed"); }, 3000);
+      return;
+    }
+    state.notes = state.notes.filter(function(x){ return x.id !== n.id; });
+    save();
+    var rest = sorted();
+    select(rest.length ? rest[0].id : null, window.innerWidth <= 920 ? "pad" : null);
+    toast("Deleted");
+  });
+
+  /* ---------- backup / restore / GitHub file ---------- */
+  function download(name, text, type){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type:type}));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+  $("exportBtn").addEventListener("click", function(){
+    download("scratchpad-backup.json",
+      JSON.stringify({ app:"scratchpad", exported:new Date().toISOString(), notes:state.notes }, null, 2),
+      "application/json");
+    toast("Backup downloaded — keep it safe");
+  });
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    var f = this.files[0]; this.value = "";
+    if(!f) return;
+    f.text().then(function(text){
+      var data = JSON.parse(text);
+      var notes = Array.isArray(data) ? data : data.notes;
+      if(!Array.isArray(notes)) throw new Error("bad file");
+      var added = 0;
+      notes.forEach(function(n){
+        if(!n || typeof n.title !== "string") return;
+        state.notes.push({
+          id: uid(), type: TYPES[n.type] ? n.type : "note",
+          title: n.title, body: typeof n.body==="string" ? n.body : "",
+          color: COLORS[n.color] ? n.color : "none",
+          pinned: !!n.pinned, done: !!n.done,
+          created: n.created || Date.now(), updated: n.updated || Date.now()
+        });
+        added++;
+      });
+      save();
+      var rest = sorted();
+      select(rest.length ? rest[0].id : null);
+      toast(added + " entr" + (added===1?"y":"ies") + " restored ✓");
+    }).catch(function(){ toast("That file is not a Scratchpad backup"); });
+  });
+  $("downloadBtn").addEventListener("click", function(){
+    /* Clean copy of this page: no notes, no chat, no key — safe for a public repo. */
+    var clone = document.documentElement.cloneNode(true);
+    ["noteList","chatLog","filters","swatches"].forEach(function(id){
+      var el = clone.querySelector("#"+id); if(el) el.innerHTML = "";
+    });
+    Array.prototype.forEach.call(clone.querySelectorAll("input,textarea"), function(el){
+      el.removeAttribute("value"); el.textContent = "";
+    });
+    var edBar = clone.querySelector("#edBar"); if(edBar) edBar.setAttribute("hidden","");
+    var edWrap = clone.querySelector("#edBodyWrap"); if(edWrap) edWrap.setAttribute("hidden","");
+    var edEmpty = clone.querySelector("#edEmpty"); if(edEmpty) edEmpty.removeAttribute("style");
+    var keyPanel = clone.querySelector("#keyPanel"); if(keyPanel) keyPanel.setAttribute("hidden","");
+    var toastEl = clone.querySelector("#toast"); if(toastEl){ toastEl.textContent=""; toastEl.className="toast"; }
+    clone.querySelector("body").setAttribute("data-view","pad");
+    download("index.html", "<!doctype html>\n" + clone.outerHTML, "text/html");
+    toast("index.html downloaded — no notes or key inside ✓");
+  });
+
+  /* ---------- AI ---------- */
+  function renderKey(){
+    var has = !!state.key;
+    $("keyDot").className = "status-dot" + (has ? " on" : "");
+    $("keyStatus").textContent = has
+      ? "Key saved in this browser · model " + state.model
+      : "No key yet — add your own Gemini key to switch AI on.";
+    $("modelInput").value = state.model;
+    $("keyToggle").textContent = has ? "🔑 Key ✓" : "🔑 Key";
+  }
+  $("keyToggle").addEventListener("click", function(){
+    var p = $("keyPanel"); p.hidden = !p.hidden;
+    if(!p.hidden) $("keyInput").focus();
+  });
+  $("keySave").addEventListener("click", function(){
+    var k = $("keyInput").value.trim();
+    var m = $("modelInput").value.trim();
+    if(m) state.model = m;
+    if(k) state.key = k;
+    if(!state.key){ toast("Paste a key first"); return; }
+    save(); $("keyInput").value = ""; $("keyPanel").hidden = true; renderKey();
+    toast("Key saved in this browser ✓");
+  });
+  $("keyRemove").addEventListener("click", function(){
+    state.key = ""; save(); $("keyInput").value = ""; renderKey();
+    toast("Key removed from this browser");
+  });
+  $("ctxSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-ctx]"); if(!b) return;
+    aiCtx = b.dataset.ctx;
+    Array.prototype.forEach.call(this.children, function(x){
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+  });
+  $("clearChatBtn").addEventListener("click", function(){
+    state.chat = []; save(); renderChat(); toast("Chat cleared");
+  });
+
+  function mdLite(text){
+    var lines = esc(text).split(/\n/), out = [], inList = false;
+    function bold(s){ return s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
+    lines.forEach(function(line){
+      var t = line.trim();
+      if(/^[-*•]\s+/.test(t)){
+        if(!inList){ out.push("<ul>"); inList = true; }
+        out.push("<li>" + bold(t.replace(/^[-*•]\s+/,"")) + "</li>");
+      }else{
+        if(inList){ out.push("</ul>"); inList = false; }
+        if(t) out.push("<p>" + bold(t.replace(/^#{1,4}\s*/,"")) + "</p>");
+      }
+    });
+    if(inList) out.push("</ul>");
+    return out.join("");
+  }
+  function renderChat(typing){
+    var el = $("chatLog");
+    if(!state.chat.length && !typing){
+      el.innerHTML = '<div class="msg model"><p><b>Hey — I read your pad.</b></p><ul>'
+        + '<li>Ask me to <b>expand</b> an idea</li>'
+        + '<li>Turn a brain-dump into <b>todos</b></li>'
+        + '<li>Pick what to do <b>first</b></li></ul>'
+        + '<p>Add your Gemini key above to start.</p></div>';
+      return;
+    }
+    el.innerHTML = state.chat.map(function(m, i){
+      if(m.role === "user") return '<div class="msg user">'+esc(m.text)+'</div>';
+      if(m.role === "error") return '<div class="msg error">'+esc(m.text)+'</div>';
+      return '<div class="msg model">' + mdLite(m.text)
+        + '<div class="msg-actions">'
+        + '<button type="button" data-act="save" data-i="'+i+'">Save as note</button>'
+        + '<button type="button" data-act="append" data-i="'+i+'">Add to open entry</button>'
+        + '<button type="button" data-act="copy" data-i="'+i+'">Copy</button>'
+        + '</div></div>';
+    }).join("") + (typing ? '<div class="typing"><i></i><i></i><i></i> thinking</div>' : "");
+    el.scrollTop = el.scrollHeight;
+  }
+  $("chatLog").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-act]"); if(!b) return;
+    var m = state.chat[Number(b.dataset.i)]; if(!m) return;
+    if(b.dataset.act === "save"){
+      var first = m.text.replace(/\*\*/g,"").split("\n").filter(Boolean)[0] || "AI note";
+      var n = addNote("note", first.slice(0, 80), m.text);
+      select(n.id); toast("Saved as note ✓");
+    }else if(b.dataset.act === "append"){
+      var open = noteById(selectedId);
+      if(!open){ toast("Open an entry first"); return; }
+      open.body = (open.body ? open.body.replace(/\s+$/,"") + "\n\n" : "") + m.text;
+      touch(open); toast("Added to “" + (open.title || "Untitled") + "” ✓");
+    }else if(b.dataset.act === "copy"){
+      if(navigator.clipboard) navigator.clipboard.writeText(m.text).then(function(){ toast("Copied ✓"); });
+    }
+  });
+
+  function contextText(){
+    if(aiCtx === "none") return "";
+    if(aiCtx === "open"){
+      var n = noteById(selectedId);
+      if(!n) return "\n\n(No entry is open right now.)";
+      return "\n\nThe user’s open entry [" + TYPES[n.type] + (n.done?", done":"") + "]:\nTitle: "
+        + (n.title || "Untitled") + "\n" + n.body;
+    }
+    if(!state.notes.length) return "\n\n(The pad is empty.)";
+    var text = sorted().map(function(n){
+      return "- [" + TYPES[n.type] + (n.done?", done":"") + (n.pinned?", pinned":"") + "] "
+        + (n.title || "Untitled") + (n.body ? " — " + n.body.replace(/\s+/g," ") : "");
+    }).join("\n");
+    return "\n\nThe user’s whole scratchpad:\n" + text.slice(0, 14000);
+  }
+
+  function ask(text){
+    if(busy) return;
+    if(!state.key){
+      $("keyPanel").hidden = false;
+      toast("Add your Gemini key first 🔑");
+      $("keyInput").focus();
+      return;
+    }
+    state.chat.push({ role:"user", text:text });
+    save(); renderChat(true);
+    busy = true; $("sendBtn").disabled = true;
+    var history = state.chat.filter(function(m){ return m.role==="user" || m.role==="model"; })
+      .slice(-12)
+      .map(function(m){ return { role: m.role==="user" ? "user" : "model",
+                                 parts:[{ text:m.text }] }; });
+    var system = "You are the AI sidekick inside a personal scratchpad app. "
+      + "Answer in short bullets, bold the key words, plain words, one number per point, no long paragraphs. "
+      + "Be concrete and useful about the user’s ideas and todos. Never invent entries that are not in the pad."
+      + contextText();
+    fetch("https://generativelanguage.googleapis.com/v1beta/models/"
+        + encodeURIComponent(state.model) + ":generateContent", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "x-goog-api-key":state.key },
+      body: JSON.stringify({
+        systemInstruction:{ parts:[{ text:system }] },
+        contents: history
+      })
+    }).then(function(res){
+      return res.json().then(function(data){ return { ok:res.ok, status:res.status, data:data }; });
+    }).then(function(r){
+      if(!r.ok){
+        var msg = (r.data && r.data.error && r.data.error.message) || ("HTTP " + r.status);
+        throw new Error(msg);
+      }
+      var parts = r.data && r.data.candidates && r.data.candidates[0]
+        && r.data.candidates[0].content && r.data.candidates[0].content.parts;
+      var text = parts ? parts.map(function(p){ return p.text || ""; }).join("").trim() : "";
+      if(!text) throw new Error("The model sent back an empty reply. Try again.");
+      state.chat.push({ role:"model", text:text });
+    }).catch(function(err){
+      state.chat.push({ role:"error",
+        text:"AI error: " + err.message + " — check the key and model name, then try again." });
+    }).then(function(){
+      busy = false; $("sendBtn").disabled = false;
+      save(); renderChat(false);
+    });
+  }
+  $("chatForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = $("chatInput").value.trim();
+    if(!text) return;
+    $("chatInput").value = ""; $("chatInput").style.height = "";
+    ask(text);
+  });
+  $("chatInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault(); $("chatForm").requestSubmit();
+    }
+  });
+  $("chatInput").addEventListener("input", function(){
+    this.style.height = ""; this.style.height = Math.min(this.scrollHeight, 120) + "px";
+  });
+  $("suggest").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    if(b.textContent.indexOf("pad") !== -1){
+      aiCtx = "pad";
+      Array.prototype.forEach.call($("ctxSeg").children, function(x){
+        x.setAttribute("aria-pressed", x.dataset.ctx === "pad" ? "true" : "false");
+      });
+    }
+    ask(b.textContent.trim());
+  });
+
+  document.addEventListener("keydown", function(e){
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){
+      e.preventDefault(); setView("pad"); $("searchInput").focus();
+    }
+  });
+
+  renderList(); renderEditor(); renderKey(); renderChat(false);
+})();
+</script>
+</body>
+</html>
