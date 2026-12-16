@@ -1499,8 +1499,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var projects=state.notes.filter(function(n){return n.type==="project";})
       .map(function(n){return n.title;});
     var prompt=(state.splitDump
-      ? "Organize this brain dump into entries. "
-      : "Organize this notebook page into exactly ONE entry. The whole page is one item — never split it into multiple entries. "
+      ? "Sort this text into entries. "
+      : "Sort this notebook page into exactly ONE entry. The whole page is one item — never split it into multiple entries. "
         +"Pick the best type for the whole page, write a short title, and put the full page text in body (keep every line, light cleanup only). "
         +"If the page is a list of steps, use type project and put the steps in subtasks. ")
       +"Reply with ONLY JSON, no markdown:\n"
@@ -1513,7 +1513,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       +"Never invent facts, dates or steps the user did not say. Keep titles short.\n"
       +(dumpType!=="auto"&&!state.splitDump
         ? "The user chose type "+dumpType+" — use exactly that type. " : "")
-      +"Existing projects: "+(projects.length?projects.join(" | "):"none")+"\nBrain dump:\n"+text;
+      +"Existing projects: "+(projects.length?projects.join(" | "):"none")+"\nText:\n"+text;
     return fetch("https://generativelanguage.googleapis.com/v1beta/models/"
         +encodeURIComponent(state.model)+":generateContent",{
       method:"POST",
