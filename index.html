@@ -266,16 +266,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   background-size:100% 32px;background-attachment:local;
   padding:6px 30px 24px 72px;font-size:17px;line-height:32px;resize:none;width:100%}
 #dumpInput:focus,#edBody:focus{outline:none;border:0;box-shadow:none}
-.notebook #edTitle{border:0;background:transparent;width:100%;padding:2px 30px 0 72px;
+.notebook #edTitle,.notebook #dumpTitle{border:0;background:transparent;width:100%;padding:2px 30px 0 72px;
   font-size:21px;font-weight:600;line-height:32px;color:inherit}
-.notebook #edTitle:focus{outline:none}
+.notebook #edTitle:focus,.notebook #dumpTitle:focus{outline:none}
 .ed-below{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 @media(prefers-color-scheme:dark){
   .notebook{background:#24231c;border-color:#3d3a2c}
   .notebook-date{color:#b3a67f}
   #dumpInput,#edBody{background-image:linear-gradient(transparent 31px,rgba(168,199,250,.16) 32px)}
 }
-@media(max-width:900px){#dumpInput,#edBody{padding-left:66px}.notebook #edTitle{padding-left:66px}.notebook:before{left:48px}}
+@media(max-width:900px){#dumpInput,#edBody{padding-left:66px}.notebook #edTitle,.notebook #dumpTitle{padding-left:66px}.notebook:before{left:48px}}
 /* tablet: icon rail */
 @media(max-width:1180px){
   .cols{grid-template-columns:76px minmax(340px,440px) minmax(0,1fr)}
@@ -367,8 +367,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
       <div class="tab-panel" id="panelNew">
         <form class="dump-wrap" id="dumpForm">
-          <h2>Dump your brain</h2>
-          <p class="sub">Pick a type, or leave Auto and the tool decides. Whole page becomes one item.</p>
+          <h2 id="dumpHeading">Dump your brain</h2>
+          <p class="sub" id="dumpSub">Pick a type, or leave Auto and the tool decides. Whole page becomes one item.</p>
           <nav class="type-nav dump-type-nav" id="dumpType" aria-label="What type is this?">
             <button type="button" data-type="auto" aria-pressed="true"><span class="ms">auto_awesome</span><span class="lb">Auto</span></button>
             <button type="button" data-type="note" aria-pressed="false"><span class="ms">sticky_note_2</span><span class="lb">Note</span></button>
@@ -381,7 +381,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
           </nav>
           <div class="notebook">
             <div class="notebook-date" id="dumpDate"></div>
+            <input id="dumpTitle" type="text" placeholder="Title (optional)" aria-label="Title" autocomplete="off" />
             <textarea id="dumpInput" placeholder="call bank tomorrow&#10;idea for a receipt app&#10;why is the build failing?&#10;decided to go with Gemini…" aria-label="Brain dump"></textarea>
+          </div>
+          <div class="ed-below">
+            <div id="doneRowNew" hidden>
+              <button class="done-toggle" id="doneBtnNew" type="button" aria-pressed="false">
+                <span class="ring">✓</span><span id="doneLabelNew">Mark done</span>
+              </button>
+            </div>
+            <div class="convert-row" id="convertRowNew" hidden></div>
+            <div class="subtasks" id="subtaskWrapNew" hidden>
+              <h4>Subtasks</h4>
+              <div class="sub-meta" id="subMetaNew"></div>
+              <div id="subListNew"></div>
+              <div class="sub-add">
+                <input id="subInputNew" type="text" placeholder="Add a subtask, press Enter" autocomplete="off" aria-label="Add a subtask" />
+                <button class="btn-blue" id="subAddNew" type="button" style="padding:10px 20px">Add</button>
+              </div>
+            </div>
           </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
@@ -523,7 +541,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   var state = load();
   var selectedId = state.notes.length ? state.notes[0].id : null;
   var category = "all", group = "all", query = "", aiCtx = "open";
-  var busy = false, organizing = false, dumpType = "auto", deleteArmed = false, lastUndo = null, lastEditorId = null;
+  var busy = false, organizing = false, dumpType = "auto", newSubtasks = [], newDone = false, deleteArmed = false, lastUndo = null, lastEditorId = null;
 
   function load(){
     try{
@@ -905,11 +923,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     if(dumpType!=="auto" && !state.splitDump){
       entries=entries.slice(0,1).map(function(e){
         var lines=(e.body||e.title||"").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
-        return { type:dumpType, title:e.title, body:e.body||"",
+        return { type:dumpType,
+                 title:$("dumpTitle").value.trim()||e.title, body:e.body||"",
+                 done:dumpType==="todo"&&newDone,
                  subtasks:dumpType==="project"
-                   ? (e.subtasks&&e.subtasks.length?e.subtasks:lines.slice(1).map(cleanTitle).filter(Boolean))
+                   ? (newSubtasks.length?newSubtasks.map(function(x){return x.text;})
+                      :(e.subtasks&&e.subtasks.length?e.subtasks:lines.slice(1).map(cleanTitle).filter(Boolean)))
                    : [] };
       });
+    }
+    if(dumpType==="auto" && !state.splitDump && entries.length===1){
+      if($("dumpTitle").value.trim()) entries[0].title=$("dumpTitle").value.trim();
+      if(entries[0].type==="project"&&newSubtasks.length)
+        entries[0].subtasks=newSubtasks.map(function(x){return x.text;});
     }
     lastUndo=JSON.stringify(state.notes);
     var created=[], counts={};
@@ -927,6 +953,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
         counts.project=(counts.project||0)+1; return;
       }
       var n=addNote(e.type,e.title,e.body||"");
+      if(e.done) n.done=true;
       if(e.type==="project"&&e.subtasks&&e.subtasks.length)
         n.subtasks=e.subtasks.map(function(t){return {id:uid(),text:t,done:false};});
       created.push(n); counts[e.type]=(counts[e.type]||0)+1;
@@ -942,7 +969,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       x.setAttribute("aria-pressed",x.dataset.group==="all"?"true":"false"); });
     if(created.length) selectedId=created[0].id;
     renderList(); renderEditor();
-    dumpType="auto";
+    dumpType="auto"; newSubtasks=[]; newDone=false; $("dumpTitle").value="";
+    renderNewExtras();
     Array.prototype.forEach.call($("dumpType").children,function(x){
       x.setAttribute("aria-pressed",x.dataset.type==="auto"?"true":"false"); });
     if(created.length) setRightTab("item");
@@ -1004,11 +1032,68 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   $("dumpInput").addEventListener("input",function(){
     state.draft=this.value; save();
   });
+  var NEW_HEADINGS={auto:["Dump your brain","Pick a type, or leave Auto and the tool decides. Whole page becomes one item."],
+    note:["New Note","Write it on the page. Whole page becomes one note."],
+    todo:["New Todo","One action. Mark done below if already finished."],
+    idea:["New Idea","Write the idea. Convert to Project anytime."],
+    project:["New Project","Write the goal, add subtasks below. Simple checklist only."],
+    decision:["New Decision","Decision, why, and when to revisit."],
+    learning:["New Learning","What you learned, example, use when."],
+    question:["New Question","Ask it now, answer becomes Learning or Decision."]};
+  function renderNewExtras(){
+    var h=NEW_HEADINGS[dumpType]||NEW_HEADINGS.auto;
+    $("dumpHeading").textContent=h[0]; $("dumpSub").textContent=h[1];
+    $("dumpBtn").textContent=dumpType==="auto"?"Organize":"Create "+TYPES[dumpType];
+    $("doneRowNew").hidden=dumpType!=="todo";
+    $("doneBtnNew").setAttribute("aria-pressed",newDone?"true":"false");
+    $("doneLabelNew").textContent=newDone?"Done — tap to reopen":"Mark done";
+    var converts={question:[["learning","Answered → Learning"],["decision","Decided → Decision"]],
+                  idea:[["project","Start → Project"]],todo:[["project","Bigger → Project"]]}[dumpType]||[];
+    $("convertRowNew").hidden=!converts.length;
+    $("convertRowNew").innerHTML=converts.map(function(c){
+      return '<button type="button" class="btn-ghost" data-convert-new="'+c[0]+'">'+c[1]+'</button>'; }).join("");
+    var wrap=$("subtaskWrapNew");
+    wrap.hidden=dumpType!=="project";
+    if(!wrap.hidden){
+      var done=newSubtasks.filter(function(x){return x.done;}).length;
+      $("subMetaNew").textContent=newSubtasks.length
+        ? done+" of "+newSubtasks.length+" done"
+        : "Simple checklist only — no dates, owners or boards.";
+      $("subListNew").innerHTML=newSubtasks.map(function(x,i){
+        return '<div class="sub-row'+(x.done?" done":"")+'">'
+          +'<button type="button" class="sub-check" data-sub-new-toggle="'+i+'" aria-label="Toggle subtask">✓</button>'
+          +'<span class="sub-text">'+esc(x.text)+'</span>'
+          +'<button type="button" class="sub-del" data-sub-new-del="'+i+'" aria-label="Delete subtask"><span class="ms">close</span></button></div>';
+      }).join("");
+    }
+    $("dumpInput").placeholder=PLACEHOLDERS[dumpType]||"call bank tomorrow\nidea for a receipt app\nwhy is the build failing?";
+  }
+  function setDumpType(t){
+    dumpType=t;
+    Array.prototype.forEach.call($("dumpType").children,function(x){
+      x.setAttribute("aria-pressed",x.dataset.type===t?"true":"false"); });
+    renderNewExtras();
+  }
+  $("doneBtnNew").addEventListener("click",function(){ newDone=!newDone; renderNewExtras(); });
+  $("convertRowNew").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-convert-new]"); if(b) setDumpType(b.dataset.convertNew);
+  });
+  function addNewSubtask(){
+    var v=$("subInputNew").value.trim(); if(!v) return;
+    newSubtasks.push({text:v,done:false}); $("subInputNew").value="";
+    renderNewExtras(); $("subInputNew").focus();
+  }
+  $("subAddNew").addEventListener("click",addNewSubtask);
+  $("subInputNew").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); addNewSubtask(); } });
+  $("subListNew").addEventListener("click",function(e){
+    var t=e.target.closest("[data-sub-new-toggle]"), d=e.target.closest("[data-sub-new-del]");
+    if(t){ var i=+t.dataset.subNewToggle; newSubtasks[i].done=!newSubtasks[i].done; renderNewExtras(); }
+    if(d){ newSubtasks.splice(+d.dataset.subNewDel,1); renderNewExtras(); }
+  });
   $("dumpType").addEventListener("click",function(e){
     var b=e.target.closest("button[data-type]"); if(!b) return;
-    dumpType=b.dataset.type;
-    Array.prototype.forEach.call(this.children,function(x){
-      x.setAttribute("aria-pressed",x===b?"true":"false"); });
+    setDumpType(b.dataset.type);
     $("dumpInput").focus();
   });
   $("undoBtn").addEventListener("click",function(){
@@ -1233,7 +1318,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
   $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   if(state.draft) $("dumpInput").value=state.draft;
-  renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderChat(false);
+  renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderNewExtras(); renderChat(false);
   setRightTab("new");
 })();
 </script>
