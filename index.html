@@ -115,7 +115,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .empty b{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
 
 /* right: tabs */
-.right-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line);flex:none}
+.right-tabs{display:flex;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+.right-tabs::-webkit-scrollbar{display:none}
+.right-tabs>button{flex:none;padding-left:18px;padding-right:18px}
+.item-tab{display:flex;align-items:center;gap:2px;flex:none;max-width:190px;
+  border-bottom:3px solid transparent;color:var(--muted)}
+.item-tab[aria-pressed="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+.item-tab .tab-main{display:flex;align-items:center;gap:7px;padding:14px 2px 11px 14px;
+  font-weight:500;color:inherit;white-space:nowrap;overflow:hidden}
+.item-tab .tab-title{overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.item-tab .tab-close{padding:4px;margin-right:8px;border-radius:50%;color:inherit;display:flex}
+.item-tab .tab-close:hover{background:var(--hover)}
+.item-tab .tab-close .ms{font-size:16px}
 .right-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 4px 11px;
   font-weight:500;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
 .right-tabs button:hover{background:var(--hover)}
@@ -235,9 +246,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cat[data-cat="decision"] .ms{color:#c2185b}.cat[data-cat="learning"] .ms{color:#00838f}
 .cat[data-cat="question"] .ms{color:#3949ab}.cat[data-cat="done"] .ms{color:#5f6368}
 .mid-tabs button[data-group="all"] .ms{color:#0b57d0}
-.mid-tabs button[data-group="action"] .ms{color:#146c2e}
-.mid-tabs button[data-group="think"] .ms{color:#b06000}
-.mid-tabs button[data-group="remember"] .ms{color:#7b1fa2}
+.mid-tabs button[data-group="starred"] .ms{color:#f9ab00}
+.mid-tabs button[data-group="recent"] .ms{color:#00838f}
+.mid-tabs button[data-group="open"] .ms{color:#c2185b}
 .chip-note{background:#fdeeda;color:#8a4b00}.chip-todo{background:#dff2e3;color:#0d5c24}
 .chip-idea{background:#fff3c4;color:#7a5200}.chip-project{background:#f0e2f7;color:#5e35b1}
 .chip-decision{background:#fbdce8;color:#8e1247}.chip-learning{background:#d9f0f2;color:#006064}
@@ -251,7 +262,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .type-nav button[data-type="question"] .ms{color:#3949ab}
 .right-tabs button[data-tab="new"] .ms{color:#e8710a}
 .right-tabs button[data-tab="ai"] .ms{color:#7b1fa2}
-.right-tabs button[data-tab="item"] .ms{color:#0b57d0}
+
 .dump-type-nav{grid-template-columns:repeat(8,minmax(0,1fr));margin-bottom:14px;flex:none}
 .type-nav button[data-type="auto"] .ms{color:#7b1fa2}
 /* notebook page, Apple Notes feel */
@@ -350,9 +361,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section class="panel mid" aria-label="Items">
       <div class="mid-tabs" id="midTabs" role="tablist">
         <button type="button" data-group="all" aria-pressed="true"><span class="ms">inbox</span><span class="lb">All</span></button>
-        <button type="button" data-group="action" aria-pressed="false"><span class="ms">check_circle</span><span class="lb" title="Todos and Projects">To do</span></button>
-        <button type="button" data-group="think" aria-pressed="false"><span class="ms">lightbulb</span><span class="lb" title="Ideas and Questions">Ideas</span></button>
-        <button type="button" data-group="remember" aria-pressed="false"><span class="ms">bookmark</span><span class="lb" title="Notes, Decisions and Learnings">Notes</span></button>
+        <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
+        <button type="button" data-group="recent" aria-pressed="false"><span class="ms">schedule</span><span class="lb" title="Touched today">Recent</span></button>
+        <button type="button" data-group="open" aria-pressed="false"><span class="ms">pending_actions</span><span class="lb" title="Unfinished todos, projects and questions">Open</span></button>
       </div>
       <div class="list" id="noteList"></div>
     </section>
@@ -362,7 +373,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <div class="right-tabs" id="rightTabs" role="tablist">
         <button type="button" data-tab="new" aria-pressed="true"><span class="ms">edit_note</span>New</button>
         <button type="button" data-tab="ai" aria-pressed="false"><span class="ms">auto_awesome</span>AI sidekick</button>
-        <button type="button" data-tab="item" aria-pressed="false" id="itemTab" disabled><span class="ms">description</span>Item</button>
+        <span id="itemTabs" style="display:contents"></span>
       </div>
 
       <div class="tab-panel" id="panelNew">
@@ -508,6 +519,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 (function(){
   "use strict";
   var STORE = "scratchpad-test-v1";
+  var TYPE_ICONS = { note:"sticky_note_2", todo:"check_circle", idea:"lightbulb",
+    project:"folder", decision:"balance", learning:"school", question:"help" };
   var TYPES = { note:"Note", todo:"Todo", idea:"Idea", project:"Project",
                 decision:"Decision", learning:"Learning", question:"Question" };
   var CATS = [
@@ -522,8 +535,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     { id:"question", label:"Questions", icon:"help" },
     { id:"done", label:"Done", icon:"task_alt" }
   ];
-  var GROUPS = { all:null, action:["todo","project"], think:["idea","question"],
-                 remember:["note","decision","learning"] };
+
   var TEMPLATES = {
     idea:"Idea:\nWhy it matters:\nFirst small step:\n",
     project:"Why:\nDone when:\n",
@@ -554,12 +566,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
             if(!Array.isArray(n.subtasks)) n.subtasks = [];
           });
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"",
+                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[],
                    model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", model:"gemini-3.5-flash-lite" };
+    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], model:"gemini-3.5-flash-lite" };
   }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
   function $(id){ return document.getElementById(id); }
@@ -593,8 +605,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     if(category==="pinned" && !n.pinned) return false;
     if(category==="done" && !isDone(n)) return false;
     if(TYPES[category] && n.type!==category) return false;
-    var g=GROUPS[group];
-    if(g && g.indexOf(n.type)===-1) return false;
+    if(group==="starred" && !n.pinned) return false;
+    if(group==="recent"){
+      var d=new Date(); d.setHours(0,0,0,0);
+      if(n.updated<d.getTime()) return false;
+    }
+    if(group==="open"){
+      var openType=["todo","project","question"].indexOf(n.type)!==-1;
+      if(!openType || isDone(n)) return false;
+    }
     if(query){
       var hay=(n.title+" "+n.body+" "+subtasksOf(n).map(function(x){return x.text;}).join(" ")).toLowerCase();
       if(hay.indexOf(query.toLowerCase())===-1) return false;
@@ -608,10 +627,43 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     return n.type===c; }).length; }
 
   /* ---------- views ---------- */
+  var rightTab="new";
+  function renderItemTabs(){
+    state.openTabs=state.openTabs.filter(function(id){return !!noteById(id);});
+    $("itemTabs").innerHTML=state.openTabs.map(function(id){
+      var n=noteById(id);
+      return '<span class="item-tab" data-item-tab="'+id+'" aria-pressed="'
+        +(rightTab==="item"&&selectedId===id)+'">'
+        +'<button type="button" class="tab-main" data-open-item="'+id+'" title="'+esc(n.title||"Untitled")+'">'
+        +'<span class="ms">'+TYPE_ICONS[n.type]+'</span>'
+        +'<span class="tab-title">'+esc(n.title||"Untitled")+'</span></button>'
+        +'<button type="button" class="tab-close" data-close-item="'+id+'" aria-label="Close tab"><span class="ms">close</span></button></span>';
+    }).join("");
+  }
+  function openItem(id){
+    if(!noteById(id)) return;
+    if(state.openTabs.indexOf(id)===-1) state.openTabs.push(id);
+    selectedId=id; save(); renderList(); renderEditor(); setRightTab("item");
+  }
+  function closeItem(id){
+    var wasActive=rightTab==="item"&&selectedId===id;
+    state.openTabs=state.openTabs.filter(function(x){return x!==id;});
+    save();
+    if(wasActive){
+      var next=state.openTabs[state.openTabs.length-1];
+      if(next){ selectedId=next; renderList(); renderEditor(); setRightTab("item"); }
+      else setRightTab("new");
+    }else renderItemTabs();
+  }
   function setRightTab(tab){
     if(tab==="item" && !noteById(selectedId)) tab="new";
-    Array.prototype.forEach.call($("rightTabs").children,function(b){
+    if(tab==="item" && state.openTabs.indexOf(selectedId)===-1){
+      state.openTabs.push(selectedId); save();
+    }
+    rightTab=tab;
+    Array.prototype.forEach.call($("rightTabs").querySelectorAll("button[data-tab]"),function(b){
       b.setAttribute("aria-pressed", b.dataset.tab===tab?"true":"false"); });
+    renderItemTabs();
     $("panelNew").hidden = tab!=="new";
     $("panelAi").hidden = tab!=="ai";
     $("panelItem").hidden = tab!=="item";
@@ -623,6 +675,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       b.setAttribute("aria-pressed", b.dataset.view===v?"true":"false"); });
   }
   $("rightTabs").addEventListener("click",function(e){
+    var c=e.target.closest("button[data-close-item]");
+    if(c){ closeItem(c.dataset.closeItem); return; }
+    var o=e.target.closest("button[data-open-item]");
+    if(o){ openItem(o.dataset.openItem); return; }
     var b=e.target.closest("button[data-tab]"); if(b && !b.disabled) setRightTab(b.dataset.tab);
   });
   $("tabbar").addEventListener("click",function(e){
@@ -706,12 +762,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       return;
     }
     var row=e.target.closest(".row"); if(!row) return;
-    selectedId=row.dataset.id; renderList(); renderEditor(); setRightTab("item");
+    openItem(row.dataset.id);
   });
   $("noteList").addEventListener("keydown",function(e){
     if(e.key!=="Enter") return;
     var row=e.target.closest(".row"); if(!row) return;
-    selectedId=row.dataset.id; renderList(); renderEditor(); setRightTab("item");
+    openItem(row.dataset.id);
   });
 
   /* ---------- editor ---------- */
@@ -732,7 +788,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   }
   function renderEditor(){
     var n=noteById(selectedId);
-    $("itemTab").disabled=!n;
     if(!n){ lastEditorId=null; return; }
     deleteArmed=false;
     var del=$("deleteBtn");
@@ -756,6 +811,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     $("doneLabel").textContent=n.done?"Done — tap to reopen":"Mark done";
     var words=(n.title+" "+n.body).trim().split(/\s+/).filter(Boolean).length;
     $("edHeading").textContent=n.title||"Item";
+    if(typeof renderItemTabs==="function") renderItemTabs();
     $("edDate").textContent=new Date(n.created).toLocaleDateString(undefined,
       {weekday:"long",month:"long",day:"numeric",year:"numeric"});
     $("edMeta").textContent=TYPES[n.type]+" · edited "+when(n.updated)+" · "+words
@@ -807,7 +863,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       return;
     }
     state.notes=state.notes.filter(function(x){return x.id!==n.id;});
-    save(); syncSelection(); setRightTab(noteById(selectedId)?"item":"new"); toast("Deleted");
+    state.openTabs=state.openTabs.filter(function(x){return x!==n.id;});
+    save(); syncSelection();
+    var nextTab=state.openTabs[state.openTabs.length-1];
+    if(nextTab){ selectedId=nextTab; renderList(); renderEditor(); setRightTab("item"); }
+    else setRightTab("new");
+    toast("Deleted");
   });
   $("subAddForm").addEventListener("submit",function(e){
     e.preventDefault();
@@ -1319,6 +1380,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   if(state.draft) $("dumpInput").value=state.draft;
   renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderNewExtras(); renderChat(false);
+  state.openTabs=[]; save();
   setRightTab("new");
 })();
 </script>
