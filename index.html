@@ -451,6 +451,17 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   .toast{left:12px;right:12px;max-width:none;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* clear active tab */
+.mid-tabs button[aria-pressed="true"],.right-tabs button[aria-pressed="true"],
+.item-tab[aria-pressed="true"]{background:var(--blue);color:#fff;font-weight:700;border-bottom-color:var(--blue);border-radius:10px 10px 0 0}
+.mid-tabs button[aria-pressed="true"] .ms,.right-tabs button[aria-pressed="true"] .ms,
+.item-tab[aria-pressed="true"] .ms{color:#fff}
+.cat[aria-pressed="true"]{background:var(--blue);color:#fff}
+.cat[aria-pressed="true"] .ms,.cat[aria-pressed="true"] .n,.cat[aria-pressed="true"] .mini{color:#fff}
+.type-nav button[aria-pressed="true"]{background:var(--blue);color:#fff;font-weight:700}
+.type-nav button[aria-pressed="true"] .ms{color:#fff}
+.tabbar button[aria-pressed="true"]{color:var(--blue);font-weight:700}
 </style>
 </head>
 <body data-view="list">
