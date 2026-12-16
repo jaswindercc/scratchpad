@@ -301,6 +301,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sel-bar.show{display:flex}
 .sel-bar button{color:var(--blue);font-weight:600}
 @media(max-width:900px){.mass-btn .lb{display:none}.mass-btn{padding:9px 11px}}
+.mic-btn{display:flex;align-items:center;gap:6px}
+.mic-btn .ms{font-size:19px}
+.mic-btn.listening{background:var(--danger);color:#fff;border-color:var(--danger);animation:micpulse 1.2s infinite}
+@keyframes micpulse{50%{opacity:.65}}
+.voice-lang{border:1px solid var(--line);border-radius:999px;padding:7px 8px;background:var(--surface);color:var(--muted);font:inherit;font-size:13px}
 .row-actions{display:flex;flex-direction:column;gap:2px;flex:none;opacity:0;transition:opacity .15s}
 .row:hover .row-actions,.row.sel .row-actions{opacity:1}
 .row-actions button{padding:5px;border-radius:50%;color:var(--muted);display:flex}
@@ -462,6 +467,12 @@ body.rail .compose .lb{display:none}
           </div>
           <div class="dump-actions">
             <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
+            <button class="btn-ghost mic-btn" id="micBtn" type="button" aria-pressed="false" title="Speak, words go on the page"><span class="ms">mic</span><span id="micLabel">Speak</span></button>
+            <select class="voice-lang" id="voiceLang" aria-label="Voice language" title="Voice language">
+              <option value="en-CA">EN</option>
+              <option value="pa-IN">ਪੰਜਾਬੀ</option>
+              <option value="hi-IN">हिन्दी</option>
+            </select>
             <button class="btn-ghost" id="aiOrganizeToggle" type="button" aria-pressed="true">✦ AI organize</button>
             <button class="btn-ghost" id="splitToggle" type="button" aria-pressed="false" title="Off: whole page becomes one item. On: split into separate items.">Split into items: off</button>
             <span class="dump-hint">Enter = new line · Ctrl+Enter = organize</span>
@@ -1261,6 +1272,42 @@ body.rail .compose .lb{display:none}
   });
   $("dumpInput").addEventListener("input",function(){
     state.draft=this.value; save();
+  });
+  /* ---------- voice dictation (New tab) ---------- */
+  var recog=null, listening=false;
+  function setMic(on){
+    listening=on;
+    $("micBtn").classList.toggle("listening",on);
+    $("micBtn").setAttribute("aria-pressed",on?"true":"false");
+    $("micLabel").textContent=on?"Listening… tap stop":"Speak";
+  }
+  $("micBtn").addEventListener("click",function(){
+    if(listening){ if(recog) recog.stop(); return; }
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){ toast("Voice not supported in this browser — use Chrome"); return; }
+    recog=new SR();
+    recog.lang=$("voiceLang").value;
+    recog.continuous=true; recog.interimResults=false;
+    recog.onresult=function(e){
+      var ta=$("dumpInput"), added="";
+      for(var i=e.resultIndex;i<e.results.length;i++)
+        if(e.results[i].isFinal) added+=e.results[i][0].transcript.trim()+" ";
+      if(!added.trim()) return;
+      var cur=ta.value;
+      ta.value=cur+(cur&&!/\s$/.test(cur)?" ":"")+added.trim()+" ";
+      state.draft=ta.value; save();
+      ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+      ta.scrollTop=ta.scrollHeight;
+    };
+    recog.onerror=function(e){
+      setMic(false);
+      toast(e.error==="not-allowed"?"Mic blocked — allow microphone for this site"
+        :e.error==="no-speech"?"Heard nothing — tap Speak and try again"
+        :"Voice error: "+e.error);
+    };
+    recog.onend=function(){ setMic(false); };
+    try{ recog.start(); setMic(true); toast("Listening — speak now"); }
+    catch(err){ toast("Voice could not start"); }
   });
   var NEW_HEADINGS={auto:["Dump your brain","Pick a type, or leave Auto and the tool decides. Whole page becomes one item."],
     note:["New Note","Write it on the page. Whole page becomes one note."],
