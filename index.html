@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .side-foot button:hover{background:var(--hover)}
 
 /* middle: tabs + list */
-.mid-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);flex:none}
+.mid-tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);flex:none}
 .mid-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;padding:14px 4px 11px;
   font-weight:500;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-size:13.5px}
 .mid-tabs button:hover{background:var(--hover)}
@@ -249,6 +249,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .mid-tabs button[data-group="starred"] .ms{color:#f9ab00}
 .mid-tabs button[data-group="recent"] .ms{color:#00838f}
 .mid-tabs button[data-group="open"] .ms{color:#c2185b}
+.mid-tabs button[data-group="archive"] .ms{color:#5f6368}
+.cat[data-cat="trash"] .ms{color:#d93025}
 .chip-note{background:#fdeeda;color:#8a4b00}.chip-todo{background:#dff2e3;color:#0d5c24}
 .chip-idea{background:#fff3c4;color:#7a5200}.chip-project{background:#f0e2f7;color:#5e35b1}
 .chip-decision{background:#fbdce8;color:#8e1247}.chip-learning{background:#d9f0f2;color:#006064}
@@ -280,6 +282,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .notebook #edTitle,.notebook #dumpTitle{border:0;background:transparent;width:100%;padding:2px 30px 0 72px;
   font-size:21px;font-weight:600;line-height:32px;color:inherit}
 .notebook #edTitle:focus,.notebook #dumpTitle:focus{outline:none}
+.row-actions{display:flex;flex-direction:column;gap:2px;flex:none;opacity:0;transition:opacity .15s}
+.row:hover .row-actions,.row.sel .row-actions{opacity:1}
+.row-actions button{padding:5px;border-radius:50%;color:var(--muted);display:flex}
+.row-actions button:hover{background:var(--hover);color:var(--ink)}
+.row-actions button.danger:hover{color:var(--danger)}
+.row-actions .ms{font-size:19px}
+@media(hover:none){.row-actions{opacity:.65}}
 .ed-below{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .notebook .subtasks{background:transparent;border:0;border-top:1px dashed rgba(138,122,85,.45);
   border-radius:0;margin:0 26px 14px 66px;padding:10px 4px 4px;max-height:46%;overflow-y:auto;flex:none}
@@ -375,6 +384,7 @@ body.rail .compose .lb{display:none}
         <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
         <button type="button" data-group="recent" aria-pressed="false"><span class="ms">schedule</span><span class="lb" title="Touched today">Recent</span></button>
         <button type="button" data-group="open" aria-pressed="false"><span class="ms">pending_actions</span><span class="lb" title="Unfinished todos, projects and questions">Open</span></button>
+        <button type="button" data-group="archive" aria-pressed="false"><span class="ms">archive</span><span class="lb" title="Archived items">Archive</span></button>
       </div>
       <div class="list" id="noteList"></div>
     </section>
@@ -509,6 +519,8 @@ body.rail .compose .lb{display:none}
             <div class="convert-row" id="convertRow" hidden></div>
             <div class="dump-actions" style="margin-top:0">
               <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
+              <button class="btn-ghost" id="archiveBtn" type="button">Archive</button>
+              <button class="btn-ghost" id="restoreBtn" type="button" hidden>Restore</button>
               <span class="dump-hint">Autosaves as you type</span>
               <button class="btn-ghost" id="deleteBtn" type="button" style="margin-left:auto;color:var(--danger)">Delete</button>
             </div>
@@ -544,7 +556,8 @@ body.rail .compose .lb{display:none}
     { id:"decision", label:"Decisions", icon:"balance" },
     { id:"learning", label:"Learnings", icon:"school" },
     { id:"question", label:"Questions", icon:"help" },
-    { id:"done", label:"Done", icon:"task_alt" }
+    { id:"done", label:"Done", icon:"task_alt" },
+    { id:"trash", label:"Trash", icon:"delete" }
   ];
 
   var TEMPLATES = {
@@ -613,6 +626,10 @@ body.rail .compose .lb{display:none}
     if(isDone(a)!==isDone(b)) return isDone(a)?1:-1;
     return b.updated-a.updated; }); }
   function matches(n){
+    if(category==="trash") return !!n.trashed && queryMatch(n);
+    if(n.trashed) return false;
+    if(group==="archive"){ if(!n.archived) return false; }
+    else if(n.archived) return false;
     if(category==="pinned" && !n.pinned) return false;
     if(category==="done" && !isDone(n)) return false;
     if(TYPES[category] && n.type!==category) return false;
@@ -625,13 +642,16 @@ body.rail .compose .lb{display:none}
       var openType=["todo","project","question"].indexOf(n.type)!==-1;
       if(!openType || isDone(n)) return false;
     }
-    if(query){
-      var hay=(n.title+" "+n.body+" "+subtasksOf(n).map(function(x){return x.text;}).join(" ")).toLowerCase();
-      if(hay.indexOf(query.toLowerCase())===-1) return false;
-    }
-    return true;
+    return queryMatch(n);
+  }
+  function queryMatch(n){
+    if(!query) return true;
+    var hay=(n.title+" "+n.body+" "+subtasksOf(n).map(function(x){return x.text;}).join(" ")).toLowerCase();
+    return hay.indexOf(query.toLowerCase())!==-1;
   }
   function countFor(c){ return state.notes.filter(function(n){
+    if(c==="trash") return !!n.trashed;
+    if(n.trashed||n.archived) return false;
     if(c==="all") return true;
     if(c==="pinned") return n.pinned;
     if(c==="done") return isDone(n);
@@ -743,7 +763,14 @@ body.rail .compose .lb{display:none}
         + '<span class="row-snip">'+esc(snip)+'</span></div>'
         + (n.type==="project"&&p.total
             ? '<div class="progress"><i style="width:'+Math.round(p.done/p.total*100)+'%"></i></div>' : '')
-        + '</div></div>';
+        + '</div>'
+        + '<span class="row-actions">'
+        + (n.trashed
+          ? '<button type="button" data-restore="'+n.id+'" aria-label="Restore" title="Restore"><span class="ms">restore_from_trash</span></button>'
+            +'<button type="button" class="danger" data-perm="'+n.id+'" aria-label="Delete permanently" title="Delete permanently"><span class="ms">delete_forever</span></button>'
+          : '<button type="button" data-archive="'+n.id+'" aria-label="'+(n.archived?"Unarchive":"Archive")+'" title="'+(n.archived?"Unarchive":"Archive")+'"><span class="ms">'+(n.archived?"unarchive":"archive")+'</span></button>'
+            +'<button type="button" class="danger" data-trash="'+n.id+'" aria-label="Move to trash" title="Move to trash"><span class="ms">delete</span></button>')
+        + '</span></div>';
     }).join("");
   }
   function syncSelection(){
@@ -768,7 +795,33 @@ body.rail .compose .lb{display:none}
     query=this.value.trim(); syncSelection();
     if(window.innerWidth<=900 && query) setMobileView("list");
   });
+  function afterRemove(id,msg){
+    state.openTabs=state.openTabs.filter(function(x){return x!==id;});
+    save(); syncSelection(); renderItemTabs();
+    if(rightTab==="item" && !noteById(selectedId)) setRightTab("new");
+    else if(rightTab==="item" && state.openTabs.indexOf(selectedId)===-1) setRightTab("new");
+    toast(msg);
+  }
   $("noteList").addEventListener("click",function(e){
+    var act=e.target.closest("button[data-archive],button[data-trash],button[data-restore],button[data-perm]");
+    if(act){
+      var id=act.dataset.archive||act.dataset.trash||act.dataset.restore||act.dataset.perm;
+      var an=noteById(id); if(!an) return;
+      if(act.dataset.archive){ an.archived=!an.archived; an.updated=Date.now();
+        afterRemove(id,an.archived?"Archived":"Unarchived"); }
+      else if(act.dataset.trash){ an.trashed=true; an.updated=Date.now();
+        afterRemove(id,"Moved to Trash"); }
+      else if(act.dataset.restore){ an.trashed=false; an.updated=Date.now();
+        save(); syncSelection(); toast("Restored"); }
+      else if(act.dataset.perm){
+        if(act.dataset.armed){ state.notes=state.notes.filter(function(x){return x.id!==id;});
+          afterRemove(id,"Deleted permanently"); }
+        else{ act.dataset.armed="1"; act.title="Tap again to delete permanently";
+          toast("Tap again to delete permanently");
+          setTimeout(function(){ delete act.dataset.armed; },3000); }
+      }
+      return;
+    }
     var pin=e.target.closest("button[data-pin]");
     if(pin){
       var pn=noteById(pin.dataset.pin);
@@ -805,7 +858,11 @@ body.rail .compose .lb{display:none}
     if(!n){ lastEditorId=null; return; }
     deleteArmed=false;
     var del=$("deleteBtn");
-    del.innerHTML='<span class="ms">delete</span>Delete'; del.classList.remove("armed");
+    del.textContent=n.trashed?"Delete permanently":"Delete";
+    del.classList.remove("armed");
+    $("archiveBtn").hidden=!!n.trashed;
+    $("archiveBtn").textContent=n.archived?"Unarchive":"Archive";
+    $("restoreBtn").hidden=!n.trashed;
     var switched=lastEditorId!==n.id; lastEditorId=n.id;
     if(switched||document.activeElement!==$("edTitle")) $("edTitle").value=n.title;
     if(switched||document.activeElement!==$("edBody")) $("edBody").value=n.body;
@@ -835,7 +892,7 @@ body.rail .compose .lb{display:none}
   function addNote(type,title,body){
     if(!body&&TEMPLATES[type]) body=TEMPLATES[type];
     var n={id:uid(),type:type,title:title||"",body:body||"",color:"none",
-           pinned:false,done:false,subtasks:[],created:Date.now(),updated:Date.now()};
+           pinned:false,done:false,archived:false,trashed:false,subtasks:[],created:Date.now(),updated:Date.now()};
     state.notes.unshift(n); save(); return n;
   }
   $("edTitle").addEventListener("input",function(){
@@ -867,22 +924,32 @@ body.rail .compose .lb{display:none}
   $("doneBtn").addEventListener("click",function(){
     var n=noteById(selectedId); if(!n) return;
     n.done=!n.done; touch(n); toast(n.done?"Done ✓ Nice.":"Reopened"); });
+  $("archiveBtn").addEventListener("click",function(){
+    var n=noteById(selectedId); if(!n) return;
+    n.archived=!n.archived; n.updated=Date.now();
+    afterRemove(n.id,n.archived?"Archived":"Unarchived");
+  });
+  $("restoreBtn").addEventListener("click",function(){
+    var n=noteById(selectedId); if(!n) return;
+    n.trashed=false; n.updated=Date.now(); save(); syncSelection(); toast("Restored");
+  });
   $("deleteBtn").addEventListener("click",function(){
     var n=noteById(selectedId); if(!n) return;
+    if(!n.trashed){
+      n.trashed=true; n.updated=Date.now();
+      afterRemove(n.id,"Moved to Trash");
+      return;
+    }
     if(!deleteArmed){
-      deleteArmed=true; this.innerHTML="Tap again to delete"; this.classList.add("armed");
+      deleteArmed=true; this.textContent="Tap again to delete permanently";
+      this.classList.add("armed");
       var btn=this;
       setTimeout(function(){ deleteArmed=false;
-        btn.innerHTML='<span class="ms">delete</span>Delete'; btn.classList.remove("armed"); },3000);
+        btn.textContent="Delete permanently"; btn.classList.remove("armed"); },3000);
       return;
     }
     state.notes=state.notes.filter(function(x){return x.id!==n.id;});
-    state.openTabs=state.openTabs.filter(function(x){return x!==n.id;});
-    save(); syncSelection();
-    var nextTab=state.openTabs[state.openTabs.length-1];
-    if(nextTab){ selectedId=nextTab; renderList(); renderEditor(); setRightTab("item"); }
-    else setRightTab("new");
-    toast("Deleted");
+    afterRemove(n.id,"Deleted permanently");
   });
   $("subAddForm").addEventListener("submit",function(e){
     e.preventDefault();
