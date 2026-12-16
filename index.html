@@ -466,6 +466,52 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
 .settings .seg{display:flex;background:var(--surface2);border-radius:999px;padding:3px}
 .settings .seg button{padding:6px 11px;border-radius:999px;font-size:13px;color:var(--muted)}
 .settings .seg button[aria-pressed="true"]{background:var(--blue);color:#fff;font-weight:700}
+
+/* ===== Ultra modern refresh ===== */
+:root{--bg:#f4f5f7;--surface:#ffffff;--ink:#111318;--muted:#6b7280;--line:rgba(17,19,24,.08);--blue:#2563eb}
+html[data-theme="dark"]{--bg:#0c0e12;--surface:#161a21;--ink:#f3f4f6;--muted:#9aa3b2;--line:rgba(255,255,255,.09)}
+body{font-family:Inter,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}
+.topbar{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.logo{border-radius:12px;box-shadow:0 6px 18px rgba(249,115,22,.35)}
+.searchbar{border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.side,.mid,.panel{background:transparent}
+.side{padding:14px 10px}
+.compose{border-radius:999px!important;box-shadow:0 8px 20px rgba(234,179,8,.28);font-weight:700}
+.cat{border-radius:12px!important;margin:1px 0;padding:8px 10px!important;transition:background .15s,color .15s}
+.cat:hover{background:rgba(127,140,160,.12)}
+.cat.active{background:#111318!important;color:#fff!important}
+html[data-theme="dark"] .cat.active{background:#f3f4f6!important;color:#111318!important}
+.cat .mini{opacity:0;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-size:13px;color:inherit;transition:opacity .15s,background .15s}
+.cat:hover .mini,.cat:focus-within .mini{opacity:.75}
+.cat .mini:hover{opacity:1;background:rgba(127,140,160,.25)}
+@media(hover:none){.cat .mini{opacity:.35}}
+.mid-tabs,.right-tabs,.type-nav,.dump-type-nav{gap:4px;padding:4px;background:rgba(127,140,160,.12);border-radius:999px;border:0!important}
+.mid-tabs button,.right-tabs button,.type-nav button,.dump-type-nav button{border-radius:999px!important;border:0!important;background:transparent;transition:all .15s;font-weight:600}
+.mid-tabs button.active,.right-tabs button.active,.type-nav button.active,.dump-type-nav button.active{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.list{padding:8px}
+.row{border:0!important;border-radius:14px!important;margin:2px 0;padding:9px 10px!important;transition:background .15s}
+.row:hover{background:var(--surface);box-shadow:0 4px 16px rgba(0,0,0,.06)}
+.chip{border-radius:999px!important;border:0!important;font-weight:650}
+.notebook{border-radius:20px!important;border:1px solid var(--line)!important;box-shadow:0 18px 44px rgba(15,23,42,.10)!important}
+.btn-blue{border-radius:999px!important;background:#111318!important;color:#fff!important;box-shadow:0 8px 20px rgba(0,0,0,.18);font-weight:700}
+html[data-theme="dark"] .btn-blue{background:#f3f4f6!important;color:#111318!important}
+.btn-ghost{border-radius:999px!important}
+.icon-btn,.key-chip{border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surface)!important}
+.settings{position:fixed;inset:0;margin:auto;width:min(380px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 40px);overflow:auto;top:0!important;right:0!important;left:0!important;bottom:0!important;border-radius:24px!important;border:1px solid var(--line)!important;padding:22px!important;box-shadow:0 0 0 100vmax rgba(10,12,16,.42),0 28px 70px rgba(0,0,0,.30)!important;z-index:90}
+.settings h3{font-size:17px;letter-spacing:-.02em;margin:0 0 14px}
+.settings .row{display:flex;align-items:center;gap:10px;padding:10px 0!important}
+.settings input[type=text]{border:1px solid var(--line)!important;border-radius:14px!important;padding:12px 14px!important;background:var(--bg)!important;color:var(--ink);font-size:15px;outline:none}
+.settings input[type=text]:focus{border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.settings input[type=color]{width:38px;height:38px;border:0;border-radius:999px;padding:0;background:none;cursor:pointer}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;transition:transform .12s}
+.swatch:hover{transform:scale(1.12)}
+.swatch.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
+.seg{border-radius:999px!important;background:rgba(127,140,160,.14);padding:3px;border:0!important}
+.seg button{border-radius:999px!important;border:0!important}
+.seg button.active{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.toast{border-radius:999px!important;box-shadow:0 14px 36px rgba(0,0,0,.25)}
+.tabbar{backdrop-filter:blur(16px);background:color-mix(in srgb,var(--surface) 86%,transparent)!important;border-top:1px solid var(--line)}
 </style>
 </head>
 <body data-view="list">
@@ -698,7 +744,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   <div class="settings" id="subPanel" hidden style="left:14px;right:auto;top:auto;bottom:14px">
     <h3 id="subPanelTitle">Subcategory</h3>
     <div class="row"><input id="subName" type="text" placeholder="Name e.g. Stock Portfolio RRSP" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface)" /></div>
-    <div class="row"><span>Color</span><input id="subColor" type="color" value="#1a73e8" /></div>
+    <div class="row"><span>Color</span><div class="swatches" id="subSwatches"></div><input id="subColor" type="color" value="#2563eb" title="Custom color" /></div>
     <div class="row"><button type="button" class="btn-blue" id="subSave">Save</button>
       <button type="button" class="btn-ghost" id="subDelete" style="color:var(--danger)">Delete</button>
       <button type="button" class="btn-ghost" id="subCancel">Cancel</button></div>
@@ -1124,7 +1170,15 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     $("subDelete").hidden=!x;
     $("subPanel").hidden=false; $("subName").focus();
   }
+  ["#2563eb","#7c3aed","#db2777","#ea580c","#16a34a","#0891b2","#ca8a04","#111318"].forEach(function(c){
+    var b=document.createElement("button"); b.type="button"; b.className="swatch"; b.style.background=c; b.title=c;
+    b.addEventListener("click",function(){ $("subColor").value=c;
+      Array.prototype.forEach.call($("subSwatches").children,function(x){x.classList.toggle("sel",x.title===c);}); });
+    $("subSwatches").appendChild(b);
+  });
   $("subCancel").addEventListener("click",function(){ $("subPanel").hidden=true; });
+  $("subPanel").addEventListener("click",function(e){ if(e.target===$("subPanel")) $("subPanel").hidden=true; });
+  $("settingsPanel").addEventListener("click",function(e){ if(e.target===$("settingsPanel")) $("settingsPanel").hidden=true; });
   $("subSave").addEventListener("click",function(){
     var nm=$("subName").value.trim(); if(!nm){ toast("Write a name first"); return; }
     state.subcats=state.subcats||[];
