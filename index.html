@@ -251,6 +251,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .mid-tabs button[data-group="starred"] .ms{color:#f9ab00}
 .mid-tabs button[data-group="recent"] .ms{color:#00838f}
 .mid-tabs button[data-group="open"] .ms{color:#c2185b}
+.mid-tabs button[data-group="tracker"] .ms{color:#00838f}
+.trk{padding:14px}
+.trk h3{margin:0 0 2px;font-size:17px;font-weight:500}
+.trk .sub{color:var(--muted);margin:0 0 14px;font-size:13px}
+.trk-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer}
+.trk-row:hover{background:var(--hover)}
+.trk-name{width:104px;flex:none;font-weight:500;font-size:13.5px}
+.trk-bar{flex:1;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.trk-fill{height:100%;background:linear-gradient(90deg,#f9ab00,#f57c00);border-radius:99px}
+.trk-num{width:86px;flex:none;text-align:right;color:var(--muted);font-size:12.5px}
+.trk-goal{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:13.5px;cursor:pointer;border-radius:10px}
+.trk-goal:hover{background:var(--hover)}
+.goal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.goal-row input[type=range]{flex:1;min-width:120px}
 .mid-tabs button[data-group="archive"] .ms{color:#5f6368}
 .cat[data-cat="trash"] .ms{color:#d93025}
 .chip-note{background:#fdeeda;color:#8a4b00}.chip-todo{background:#dff2e3;color:#0d5c24}
@@ -466,6 +480,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
         <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
         <button type="button" data-group="recent" aria-pressed="false"><span class="ms">schedule</span><span class="lb" title="Touched today">Recent</span></button>
         <button type="button" data-group="open" aria-pressed="false"><span class="ms">pending_actions</span><span class="lb" title="Unfinished todos, projects and questions">Open</span></button>
+        <button type="button" data-group="tracker" aria-pressed="false"><span class="ms">monitoring</span><span class="lb" title="Goals tracker">Tracker</span></button>
       </div>
       <div class="sel-bar" id="selBar">
         <label class="row-check" title="Select all"><input type="checkbox" id="selectAll" aria-label="Select all" /></label>
@@ -522,6 +537,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             </div>
             <div class="convert-row" id="convertRowNew" hidden></div>
             <div class="tpl-row" id="tplRow">
+              <button type="button" class="btn-ghost" id="goalBtn">＋ Goal</button>
               <button type="button" class="btn-ghost" data-tpl="money">＋ Money table</button>
               <button type="button" class="btn-ghost" data-tpl="invest">＋ Investment table</button>
               <button type="button" class="btn-ghost" data-tpl="property">＋ Property table</button>
@@ -622,6 +638,16 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
               </button>
             </div>
             <div class="convert-row" id="convertRow" hidden></div>
+            <div class="goal-row" id="goalRow" hidden>
+              <b style="font-size:13.5px">Goal</b>
+              <select class="area-sel" id="goalHorizon" aria-label="Goal horizon">
+                <option value="yearly">Yearly</option>
+                <option value="semi">6-month</option>
+                <option value="monthly">Monthly</option>
+              </select>
+              <input type="range" id="goalProgress" min="0" max="100" step="5" aria-label="Goal progress" />
+              <b id="goalPct">0%</b>
+            </div>
             <div class="dump-actions" style="margin-top:0">
               <button class="btn-ghost" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
               <select class="area-sel" id="areaSel" aria-label="Life area"></select>
@@ -927,8 +953,32 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       :"Trash")+(n?" ("+n+")":"");
     $("massTrash").classList.toggle("armed",inTrash&&massArmed);
   }
+  function renderTracker(el){
+    var goals=state.notes.filter(function(n){return n.goal&&!n.trashed&&!n.archived;});
+    var areas=areaFilter?AREAS.filter(function(a){return a.id===areaFilter;}):AREAS;
+    var shown=areaFilter?goals.filter(function(n){return areaOf(n)===areaFilter;}):goals;
+    var avg=shown.length?Math.round(shown.reduce(function(t,n){return t+(n.progress||0);},0)/shown.length):0;
+    var html='<div class="trk"><h3>'+(areaFilter?areas[0].label+" tracker":"Life tracker")+'</h3>'
+      +'<p class="sub">'+shown.length+' goals · '+avg+'% average progress</p>';
+    html+=areas.map(function(a){
+      var g=goals.filter(function(n){return areaOf(n)===a.id;});
+      var open=state.notes.filter(function(n){return !n.trashed&&!n.archived&&areaOf(n)===a.id&&!isDone(n);}).length;
+      var av=g.length?Math.round(g.reduce(function(t,n){return t+(n.progress||0);},0)/g.length):0;
+      return '<div class="trk-row" data-trkarea="'+a.id+'"><span class="trk-name">'+a.label+'</span>'
+        +'<span class="trk-bar"><span class="trk-fill" style="display:block;width:'+av+'%"></span></span>'
+        +'<span class="trk-num">'+g.length+' goals · '+av+'%</span></div>'
+        + g.map(function(n){
+            return '<div class="trk-goal" data-trkgoal="'+n.id+'"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎯 '+esc(n.title||"Goal")+'</span>'
+              +'<span class="chip">'+({yearly:"Yearly",semi:"6-month",monthly:"Monthly"}[n.horizon]||"Yearly")+'</span>'
+              +'<b>'+(n.progress||0)+'%</b></div>';
+          }).join("");
+    }).join("");
+    if(!shown.length) html+='<p class="sub" style="margin-top:12px">No goals yet. New tab → ＋ Goal.</p>';
+    el.innerHTML=html+'</div>';
+  }
   function renderList(){
     renderCats(); renderMass();
+    if(group==="tracker"){ renderTracker($("noteList")); return; }
     var items=sorted().filter(matches), el=$("noteList");
     if(!state.notes.length){
       el.innerHTML='<div class="empty"><span class="ms">edit_note</span><b>Your head, emptied here.</b>'
@@ -969,6 +1019,12 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       selectedId=items.length?items[0].id:null;
     renderList(); renderEditor();
   }
+  $("noteList").addEventListener("click",function(e){
+    var g=e.target.closest("[data-trkgoal]");
+    if(g){ openItem(g.dataset.trkgoal); return; }
+    var a=e.target.closest("[data-trkarea]");
+    if(a){ areaFilter=a.dataset.trkarea; renderList(); }
+  });
   $("catList").addEventListener("click",function(e){
     var ab=e.target.closest("button[data-area]");
     if(ab){ areaFilter=areaFilter===ab.dataset.area?"":ab.dataset.area;
@@ -1130,6 +1186,9 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     $("convertRow").innerHTML=converts.map(function(c){
       return '<button type="button" class="btn-ghost" data-convert="'+c[0]+'">'+c[1]+'</button>'; }).join("");
     renderSubtasks(n); renderTable(n);
+    $("goalRow").hidden=!n.goal;
+    if(n.goal){ $("goalHorizon").value=n.horizon||"yearly";
+      $("goalProgress").value=n.progress||0; $("goalPct").textContent=(n.progress||0)+"%"; }
     $("areaSel").innerHTML='<option value="">Area: auto'+(areaOf(n)?" ("+areaOf(n)+")":"")+'</option>'
       +AREAS.map(function(a){return '<option value="'+a.id+'"'+(n.area===a.id?" selected":"")+'>'+a.label+'</option>';}).join("");
     $("doneRow").hidden=n.type!=="todo";
@@ -1173,6 +1232,20 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   $("areaSel").addEventListener("change",function(){
     var n=noteById(selectedId); if(!n) return;
     n.area=this.value; touch(n); toast("Area saved");
+  });
+  $("goalBtn").addEventListener("click",function(){
+    var n=addNote("project","New goal","");
+    n.goal=true; n.horizon="yearly"; n.progress=0;
+    if(areaFilter) n.area=areaFilter;
+    save(); openItem(n.id); toast("Goal created — set area, horizon, progress");
+  });
+  $("goalHorizon").addEventListener("change",function(){
+    var n=noteById(selectedId); if(!n) return; n.horizon=this.value; touch(n);
+  });
+  $("goalProgress").addEventListener("input",function(){
+    var n=noteById(selectedId); if(!n) return;
+    n.progress=+this.value; $("goalPct").textContent=n.progress+"%";
+    n.updated=Date.now(); save();
   });
   $("tplRow").addEventListener("click",function(e){
     var b=e.target.closest("button[data-tpl]"); if(!b) return;
