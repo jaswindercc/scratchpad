@@ -235,7 +235,47 @@
   .suggest::-webkit-scrollbar{display:none}
   .suggest button{flex:none}
   .ai-head{padding:12px 14px 9px}
-  @media (max-width:1180px){.cols{grid-template-columns:300px minmax(0,1fr) 330px}}
+  /* ---------- responsive, no overflow ---------- */
+  html,body{overflow-x:hidden;max-width:100%}
+  .cols{grid-template-columns:320px minmax(0,1fr) 350px}
+  .pad,.editor,.ai{min-width:0;min-height:0}
+  .pad-head,.list,.pad-foot{min-width:0}
+  .dump textarea{min-height:104px;font-size:16px;line-height:1.5}
+  .dump-row{flex-wrap:wrap}
+  .search input{min-width:0}
+  /* filter tabs: neat grid, never overflow */
+  .filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+    overflow:visible;padding:10px 14px 6px}
+  .chip{min-width:0;padding:6px 2px;font-size:11.5px;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .n{margin-left:2px}
+  /* cards: text always contained */
+  .card{min-width:0;overflow:hidden}
+  .card .top{min-width:0}
+  .type-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    overflow:hidden;overflow-wrap:anywhere}
+  .card p{white-space:nowrap;text-overflow:ellipsis;display:block}
+  /* top type navigation */
+  .ed-bar{flex-direction:column;align-items:stretch;gap:8px;padding:10px 14px}
+  .type-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;
+    background:var(--chip);border-radius:14px;padding:3px}
+  .type-nav button{display:flex;flex-direction:column;align-items:center;gap:1px;
+    padding:6px 1px 5px;border-radius:11px;min-height:46px;min-width:0;color:var(--muted)}
+  .type-nav button .ic{font-size:16px;line-height:1.1}
+  .type-nav button .lb{font-size:10px;font-weight:700;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .type-nav button[aria-pressed="true"]{background:var(--card);color:var(--ink);
+    box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  .ed-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .ed-tools .spacer{flex:1}
+  #edTitle{overflow-wrap:anywhere}
+  .sub-add input{min-width:0}
+  .composer textarea{min-width:0}
+  .ctx-row{min-width:0}
+  @media (max-width:1180px){.cols{grid-template-columns:285px minmax(0,1fr) 305px}}
+  @media (max-width:1020px){.cols{grid-template-columns:265px minmax(0,1fr) 285px}
+    .dump textarea{min-height:92px}}
   @media (max-width:920px){
     .cols{grid-template-columns:minmax(0,1fr)}
     .pad,.editor,.ai{display:none;border:0}
@@ -252,6 +292,25 @@
     .tabbar button[aria-pressed="true"] .ic{color:var(--accent)}
     .pad-foot{padding-bottom:10px}
     .composer{padding-bottom:12px}
+    .pad-head{padding:12px 12px 6px}
+    .dump textarea{min-height:118px;font-size:16px}
+    .filters{padding:9px 12px 5px}
+    .list{padding:8px 10px 14px}
+    .ed-bar{padding:9px 10px}
+    .ed-body{padding:18px 18px 32px}
+    #edBody{min-height:220px}
+    .ai-head{padding:11px 12px 9px}
+    .chat{padding:13px 12px}
+  }
+  @media (max-width:480px){
+    .filters{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    .chip{font-size:10.5px;padding:6px 1px}
+    .chip .n{display:none}
+    .type-nav button .lb{font-size:9px}
+    .type-nav button{min-height:44px}
+    .swatches{display:none}
+    .add-btn{padding:7px 16px}
+    .ai-toggle{font-size:12px}
   }
 </style>
 </head>
@@ -269,7 +328,7 @@
           <h1>Scratchpad</h1>
         </div>
         <form class="dump" id="dumpForm">
-          <textarea id="dumpInput" rows="2" placeholder="Dump your brain here… messy is fine.&#10;call bank, idea for an app, why is X failing?" autocomplete="off" aria-label="Brain dump"></textarea>
+          <textarea id="dumpInput" rows="4" placeholder="Dump your brain here… messy is fine.&#10;call bank, idea for an app, why is X failing?" autocomplete="off" aria-label="Brain dump"></textarea>
           <div class="dump-row">
             <button class="ai-toggle" id="aiOrganizeToggle" type="button" aria-pressed="true" title="AI splits and sorts your dump. Off = instant rules, private.">✦ AI organize</button>
             <span class="dump-hint">Enter = organize · Shift+Enter = new line</span>
@@ -298,19 +357,21 @@
     <!-- MIDDLE: editor -->
     <section class="editor" aria-label="Editor">
       <div class="ed-bar" id="edBar" hidden>
-        <select class="type-select" id="edType" aria-label="Entry type">
-          <option value="note">📝 Note</option>
-          <option value="todo">✓ Todo</option>
-          <option value="idea">💡 Idea</option>
-          <option value="project">🗂 Project</option>
-          <option value="decision">⚖️ Decision</option>
-          <option value="learning">🌱 Learning</option>
-          <option value="question">❓ Question</option>
-        </select>
-        <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
-        <span class="spacer"></span>
-        <button class="tool" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
-        <button class="tool danger" id="deleteBtn" type="button">Delete</button>
+        <nav class="type-nav" id="edType" aria-label="Entry type navigation">
+          <button type="button" data-type="note" aria-pressed="false"><span class="ic">📝</span><span class="lb">Note</span></button>
+          <button type="button" data-type="todo" aria-pressed="false"><span class="ic">✓</span><span class="lb">Todo</span></button>
+          <button type="button" data-type="idea" aria-pressed="false"><span class="ic">💡</span><span class="lb">Idea</span></button>
+          <button type="button" data-type="project" aria-pressed="false"><span class="ic">🗂</span><span class="lb">Project</span></button>
+          <button type="button" data-type="decision" aria-pressed="false"><span class="ic">⚖️</span><span class="lb">Decide</span></button>
+          <button type="button" data-type="learning" aria-pressed="false"><span class="ic">🌱</span><span class="lb">Learn</span></button>
+          <button type="button" data-type="question" aria-pressed="false"><span class="ic">❓</span><span class="lb">Ask</span></button>
+        </nav>
+        <div class="ed-tools">
+          <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
+          <span class="spacer"></span>
+          <button class="tool" id="pinBtn" type="button" aria-pressed="false">📌 Pin</button>
+          <button class="tool danger" id="deleteBtn" type="button">Delete</button>
+        </div>
       </div>
       <div class="ed-body" id="edBodyWrap" hidden>
         <div class="ed-meta" id="edMeta"></div>
@@ -567,7 +628,9 @@
     lastEditorId = n.id;
     if(switched || document.activeElement !== $("edTitle")) $("edTitle").value = n.title;
     if(switched || document.activeElement !== $("edBody")) $("edBody").value = n.body;
-    $("edType").value = n.type;
+    Array.prototype.forEach.call($("edType").children, function(b){
+      b.setAttribute("aria-pressed", b.dataset.type === n.type ? "true" : "false");
+    });
     $("swatches").innerHTML = Object.keys(COLORS).map(function(c){
       return '<button type="button" class="sw" data-color="'+c+'" title="'+c+'" aria-label="Colour '+c+'"'
         + ' aria-pressed="'+(n.color===c)+'" style="background:'+COLORS[c]+'"></button>';
@@ -866,10 +929,10 @@
     $("edMeta").textContent = TYPES[n.type] + " · edited " + when(n.updated)
       + " · " + words + (words===1?" word":" words") + " · autosaved";
   });
-  $("edType").addEventListener("change", function(){
-    var n = noteById(selectedId);
-    if(!n || !TYPES[this.value]) return;
-    n.type = this.value; if(n.type !== "todo") n.done = false;
+  $("edType").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-type]"); var n = noteById(selectedId);
+    if(!b || !n) return;
+    n.type = b.dataset.type; if(n.type !== "todo") n.done = false;
     if(!n.body.trim() && TEMPLATES[n.type]) n.body = TEMPLATES[n.type];
     touch(n);
   });
