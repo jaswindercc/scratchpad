@@ -419,7 +419,6 @@ body.rail .compose .lb{display:none}
         <button type="button" data-group="starred" aria-pressed="false"><span class="ms">star</span><span class="lb" title="Pinned items">Starred</span></button>
         <button type="button" data-group="recent" aria-pressed="false"><span class="ms">schedule</span><span class="lb" title="Touched today">Recent</span></button>
         <button type="button" data-group="open" aria-pressed="false"><span class="ms">pending_actions</span><span class="lb" title="Unfinished todos, projects and questions">Open</span></button>
-        <button type="button" data-group="archive" aria-pressed="false"><span class="ms">archive</span><span class="lb" title="Archived items">Archive</span></button>
       </div>
       <div class="sel-bar" id="selBar">
         <label class="row-check" title="Select all"><input type="checkbox" id="selectAll" aria-label="Select all" /></label>
@@ -606,6 +605,7 @@ body.rail .compose .lb{display:none}
     { id:"learning", label:"Learnings", icon:"school" },
     { id:"question", label:"Questions", icon:"help" },
     { id:"done", label:"Done", icon:"task_alt" },
+    { id:"archive", label:"Archive", icon:"archive" },
     { id:"trash", label:"Trash", icon:"delete" }
   ];
 
@@ -698,11 +698,12 @@ body.rail .compose .lb{display:none}
   function matches(n){
     if(category==="trash") return !!n.trashed && queryMatch(n);
     if(n.trashed) return false;
-    if(group==="archive"){ if(!n.archived) return false; }
+    if(category==="archive"){ if(!n.archived) return false; }
     else if(n.archived) return false;
     if(category==="pinned" && !n.pinned) return false;
     if(category==="done" && !isDone(n)) return false;
     if(TYPES[category] && n.type!==category) return false;
+    if(category==="archive") return queryMatch(n);
     if(group==="starred" && !n.pinned) return false;
     if(group==="recent"){
       var d=new Date(); d.setHours(0,0,0,0);
@@ -725,6 +726,7 @@ body.rail .compose .lb{display:none}
   }
   function countFor(c){ return state.notes.filter(function(n){
     if(c==="trash") return !!n.trashed;
+    if(c==="archive") return !!n.archived && !n.trashed;
     if(n.trashed||n.archived) return false;
     if(c==="all") return true;
     if(c==="pinned") return n.pinned;
@@ -819,7 +821,7 @@ body.rail .compose .lb{display:none}
     $("selCount").textContent=n+" selected";
     var items=sorted().filter(matches);
     $("selectAll").checked=items.length>0&&items.every(function(x){return checkedIds[x.id];});
-    var inTrash=category==="trash", inArchive=group==="archive"&&!inTrash;
+    var inTrash=category==="trash", inArchive=category==="archive";
     $("massArchive").disabled=!n;
     $("massTrash").disabled=!n;
     $("massArchiveLabel").textContent=(inTrash?"Restore":inArchive?"Unarchive":"Archive")+(n?" ("+n+")":"");
@@ -964,7 +966,7 @@ body.rail .compose .lb{display:none}
   }
   $("massArchive").addEventListener("click",function(){
     var ids=checkedList(); if(!ids.length) return;
-    var inTrash=category==="trash", inArchive=group==="archive"&&!inTrash;
+    var inTrash=category==="trash", inArchive=category==="archive";
     ids.forEach(function(id){ var n=noteById(id);
       if(inTrash) n.trashed=false; else n.archived=!inArchive;
       n.updated=Date.now(); });
