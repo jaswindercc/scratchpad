@@ -512,6 +512,26 @@ html[data-theme="dark"] .btn-blue{background:#f3f4f6!important;color:#111318!imp
 .seg button.active{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 .toast{border-radius:999px!important;box-shadow:0 14px 36px rgba(0,0,0,.25)}
 .tabbar{backdrop-filter:blur(16px);background:color-mix(in srgb,var(--surface) 86%,transparent)!important;border-top:1px solid var(--line)}
+
+/* borders + no flicker + right numbers */
+:root{--line:rgba(17,19,24,.16)}
+html[data-theme="dark"]{--line:rgba(255,255,255,.18)}
+.side{border-right:1px solid var(--line)}
+.mid{border-right:1px solid var(--line)}
+.cat{border:1px solid transparent;position:relative}
+.cat:hover{border-color:var(--line)}
+.cat .lb{flex:1;text-align:left}
+.cat .n{margin-left:auto;text-align:right;min-width:26px;padding-right:24px;font-variant-numeric:tabular-nums}
+.cat .mini{position:absolute;right:5px;top:50%;transform:translateY(-50%)}
+.row{border:1px solid var(--line)!important;background:var(--surface);transition:none!important}
+.row:hover{box-shadow:none;border-color:rgba(37,99,235,.45)!important}
+.row.sel{border-color:var(--blue)!important;box-shadow:inset 3px 0 0 var(--blue)}
+.mid-tabs,.right-tabs,.type-nav,.dump-type-nav{border:1px solid var(--line)!important}
+.chip{border:1px solid var(--line)!important}
+.notebook{border:1px solid var(--line)!important}
+.searchbar{border:1px solid var(--line)!important}
+.list,.ed-scroll{scrollbar-gutter:stable}
+*{ -webkit-tap-highlight-color:transparent }
 </style>
 </head>
 <body data-view="list">
@@ -979,7 +999,10 @@ html[data-theme="dark"] .btn-blue{background:#f3f4f6!important;color:#111318!imp
   function openItem(id){
     if(!noteById(id)) return;
     if(state.openTabs.indexOf(id)===-1) state.openTabs.push(id);
-    selectedId=id; save(); renderList(); renderEditor(); setRightTab("item");
+    selectedId=id; save();
+    Array.prototype.forEach.call(document.querySelectorAll("#noteList .row"),function(r){
+      r.classList.toggle("sel",r.dataset.id===id); });
+    renderEditor(); setRightTab("item");
   }
   function closeItem(id){
     state.notes.forEach(function(n){ if(n.goal){ n.type="goal"; delete n.goal; } });
