@@ -616,12 +616,12 @@ body.rail .compose .lb{display:none}
             if(!Array.isArray(n.subtasks)) n.subtasks = [];
           });
           return { notes:s.notes, chat:Array.isArray(s.chat)?s.chat:[],
-                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[],
+                   key:s.key||"", aiOrganize:s.aiOrganize!==false, splitDump:!!s.splitDump, draft:s.draft||"", openTabs:Array.isArray(s.openTabs)?s.openTabs:[], uiTab:s.uiTab||"new", uiSelected:s.uiSelected||null,
                    model:(s.model && s.model!=="gemini-2.5-flash") ? s.model : "gemini-3.5-flash-lite" };
         }
       }
     }catch(e){}
-    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], model:"gemini-3.5-flash-lite" };
+    return { notes:[], chat:[], key:"", aiOrganize:true, splitDump:false, draft:"", openTabs:[], uiTab:"new", uiSelected:null, model:"gemini-3.5-flash-lite" };
   }
   function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
   function $(id){ return document.getElementById(id); }
@@ -718,6 +718,7 @@ body.rail .compose .lb{display:none}
       state.openTabs.push(selectedId); save();
     }
     rightTab=tab;
+    state.uiTab=tab; state.uiSelected=selectedId; save();
     Array.prototype.forEach.call($("rightTabs").querySelectorAll("button[data-tab]"),function(b){
       b.setAttribute("aria-pressed", b.dataset.tab===tab?"true":"false"); });
     renderItemTabs();
@@ -1556,8 +1557,12 @@ body.rail .compose .lb{display:none}
   $("dumpDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"});
   if(state.draft) $("dumpInput").value=state.draft;
   renderList(); renderEditor(); renderKey(); renderAiToggle(); renderSplitToggle(); renderNewExtras(); renderChat(false);
-  state.openTabs=[]; save();
-  setRightTab("new");
+  state.openTabs=(state.openTabs||[]).filter(function(id){return !!noteById(id);});
+  if(state.uiSelected&&noteById(state.uiSelected)) selectedId=state.uiSelected;
+  renderList(); renderEditor();
+  if(state.uiTab==="item"&&state.openTabs.indexOf(selectedId)!==-1) setRightTab("item");
+  else if(state.uiTab==="ai") setRightTab("ai");
+  else setRightTab("new");
 })();
 </script>
 </body>
