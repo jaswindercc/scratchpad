@@ -463,7 +463,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   <div class="cols">
     <!-- LEFT: categories -->
     <aside class="side" aria-label="Categories">
-      <button class="compose" id="composeBtn"><span class="ms">edit</span><span class="lb">New dump</span></button>
+      <button class="compose" id="composeBtn"><span class="ms">edit</span><span class="lb">New</span></button>
       <nav id="catList"></nav>
       <div class="side-foot">
         <button id="exportBtn" type="button">Backup</button>
@@ -539,18 +539,18 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             <div class="convert-row" id="convertRowNew" hidden></div>
           </div>
           <div class="dump-actions">
-            <button class="btn-blue" id="dumpBtn" type="submit">Organize</button>
+            <button class="btn-blue" id="dumpBtn" type="submit">Save</button>
             <button class="btn-ghost mic-btn" id="micBtn" type="button" aria-pressed="false" title="Speak, words go on the page"><span class="ms">mic</span><span id="micLabel">Speak</span></button>
             <select class="voice-lang" id="voiceLang" aria-label="Voice language" title="Voice language">
               <option value="en-CA">EN</option>
               <option value="pa-IN">ਪੰਜਾਬੀ</option>
               <option value="hi-IN">हिन्दी</option>
             </select>
-            <button class="btn-ghost" id="aiOrganizeToggle" type="button" aria-pressed="true">✦ AI organize</button>
+            <button class="btn-ghost" id="aiOrganizeToggle" type="button" aria-pressed="true">✦ AI sort</button>
             <button class="btn-ghost" id="splitToggle" type="button" aria-pressed="false" title="Off: whole page becomes one item. On: split into separate items.">Split into items: off</button>
-            <span class="dump-hint">Enter = new line · Ctrl+Enter = organize</span>
+            <span class="dump-hint">Enter = new line · Ctrl+Enter = save</span>
           </div>
-          <div class="undo-row" id="undoRow"><button type="button" id="undoBtn">↩ Undo last organize</button></div>
+          <div class="undo-row" id="undoRow"><button type="button" id="undoBtn">↩ Undo last save</button></div>
         </form>
       </div>
 
@@ -998,7 +998,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var items=sorted().filter(matches), el=$("noteList");
     if(!state.notes.length){
       el.innerHTML='<div class="empty"><span class="ms">edit_note</span><b>Your head, emptied here.</b>'
-        +'Dump your first brain-dump on the right.<br>The tool sorts it.</div>';
+        +'Write your first item on the right.<br>The tool sorts it.</div>';
       return;
     }
     if(!items.length){
@@ -1500,7 +1500,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     Array.prototype.forEach.call($("dumpType").children,function(x){
       x.setAttribute("aria-pressed",x.dataset.type==="auto"?"true":"false"); });
     if(created.length) setRightTab("item");
-    toast("Organized ✓ "+summary);
+    toast("Saved ✓ "+summary);
   }
   function aiOrganizeDump(text){
     var projects=state.notes.filter(function(n){return n.type==="project";})
@@ -1537,14 +1537,14 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   function renderAiToggle(){
     var b=$("aiOrganizeToggle");
     b.setAttribute("aria-pressed",(state.aiOrganize&&state.key)?"true":"false");
-    b.textContent=state.key?(state.aiOrganize?"✦ AI organize: on":"✦ AI organize: off")
-                           :"✦ AI organize: add key";
+    b.textContent=state.key?(state.aiOrganize?"✦ AI sort: on":"✦ AI sort: off")
+                           :"✦ AI sort: add key";
   }
   $("aiOrganizeToggle").addEventListener("click",function(){
     if(!state.key){ setRightTab("ai"); $("keyPanel").hidden=false; $("keyInput").focus();
-      toast("Add Gemini key for AI organize — rules work without it"); return; }
+      toast("Add Gemini key for AI sort — rules work without it"); return; }
     state.aiOrganize=!state.aiOrganize; save(); renderAiToggle();
-    toast(state.aiOrganize?"AI organize on ✦":"Rules only — instant, private");
+    toast(state.aiOrganize?"AI sort on ✦":"Rules only — instant, private");
   });
   function renderSplitToggle(){
     var b=$("splitToggle");
@@ -1594,7 +1594,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     try{ recog.start(); setMic(true); toast("Listening — speak now"); }
     catch(err){ toast("Voice could not start"); }
   });
-  var NEW_HEADINGS={auto:["Dump your brain","Pick a type, or leave Auto and the tool decides. Whole page becomes one item."],
+  var NEW_HEADINGS={auto:["New item","Pick a type, or leave Auto and the tool decides. Whole page becomes one item."],
     note:["New Note","Write it on the page. Whole page becomes one note."],
     todo:["New Todo","One action. Mark done below if already finished."],
     idea:["New Idea","Write the idea. Convert to Project anytime."],
@@ -1606,7 +1606,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   function renderNewExtras(){
     var h=NEW_HEADINGS[dumpType]||NEW_HEADINGS.auto;
     $("dumpHeading").textContent=h[0]; $("dumpSub").textContent=h[1];
-    $("dumpBtn").textContent=dumpType==="auto"?"Organize":"Create "+TYPES[dumpType];
+    $("dumpBtn").textContent=dumpType==="auto"?"Save":"Save "+TYPES[dumpType];
     $("doneRowNew").hidden=dumpType!=="todo";
     $("doneBtnNew").setAttribute("aria-pressed",newDone?"true":"false");
     $("doneLabelNew").textContent=newDone?"Done — tap to reopen":"Mark done";
@@ -1673,11 +1673,11 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
       toast("Write something first — empty items are not saved"); $("dumpInput").focus(); return; }
     $("dumpInput").value=""; state.draft=""; save();
     if(state.key&&state.aiOrganize){
-      organizing=true; $("dumpBtn").disabled=true; $("dumpBtn").textContent="Organizing…";
+      organizing=true; $("dumpBtn").disabled=true; $("dumpBtn").textContent="Saving…";
       aiOrganizeDump(text).then(applyEntries).catch(function(){
-        applyEntries(state.splitDump?localOrganize(text):localOneItem(text)); toast("AI unavailable — organized with rules ✓");
+        applyEntries(state.splitDump?localOrganize(text):localOneItem(text)); toast("AI unavailable — saved with rules ✓");
       }).then(function(){
-        organizing=false; $("dumpBtn").disabled=false; $("dumpBtn").textContent="Organize";
+        organizing=false; $("dumpBtn").disabled=false; $("dumpBtn").textContent="Save";
         $("dumpInput").focus();
       });
     }else{ applyEntries(state.splitDump?localOrganize(text):localOneItem(text)); }
