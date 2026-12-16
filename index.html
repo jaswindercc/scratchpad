@@ -214,12 +214,12 @@
           <span class="test-tag">GITHUB PAGES TEST</span>
         </div>
         <form class="dump" id="dumpForm">
-          <input id="dumpInput" type="text" placeholder="Dump it here — idea, todo, anything…" autocomplete="off" aria-label="Quick dump" />
+          <input id="dumpInput" type="text" placeholder="Dump it here — note, todo, anything…" autocomplete="off" aria-label="Quick dump" />
           <div class="dump-row">
             <div class="seg" id="dumpType" role="group" aria-label="Entry type">
-              <button type="button" data-type="idea" aria-pressed="true">Idea</button>
+              <button type="button" data-type="note" aria-pressed="true">Note</button>
               <button type="button" data-type="todo" aria-pressed="false">Todo</button>
-              <button type="button" data-type="note" aria-pressed="false">Note</button>
+              <button type="button" data-type="idea" aria-pressed="false">Idea</button>
             </div>
             <button class="add-btn" type="submit">Add ↵</button>
           </div>
@@ -246,9 +246,9 @@
     <section class="editor" aria-label="Editor">
       <div class="ed-bar" id="edBar" hidden>
         <div class="seg" id="edType" role="group" aria-label="Entry type">
-          <button type="button" data-type="idea">Idea</button>
-          <button type="button" data-type="todo">Todo</button>
           <button type="button" data-type="note">Note</button>
+          <button type="button" data-type="todo">Todo</button>
+          <button type="button" data-type="idea">Idea</button>
         </div>
         <div class="swatches" id="swatches" role="group" aria-label="Colour"></div>
         <span class="spacer"></span>
@@ -334,15 +334,15 @@
   "use strict";
   var STORE = "scratchpad-test-v1";
   var COLORS = { none:"#b9b9c2", yellow:"#e8b90a", pink:"#ef7aa5", blue:"#5b9cf5", green:"#4cc38a", purple:"#a07ef0" };
-  var TYPES = { idea:"Idea", todo:"Todo", note:"Note" };
+  var TYPES = { note:"Note", todo:"Todo", idea:"Idea" };
   var FILTERS = [
-    { id:"all", label:"All" }, { id:"idea", label:"Ideas" }, { id:"todo", label:"Todos" },
-    { id:"note", label:"Notes" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
+    { id:"all", label:"All" }, { id:"note", label:"Notes" }, { id:"todo", label:"Todos" },
+    { id:"idea", label:"Ideas" }, { id:"pinned", label:"Pinned" }, { id:"done", label:"Done" }
   ];
 
   var state = load();
   var selectedId = state.notes.length ? state.notes[0].id : null;
-  var filter = "all", query = "", dumpType = "idea", aiCtx = "open", busy = false, deleteArmed = false;
+  var filter = "all", query = "", dumpType = "note", aiCtx = "open", busy = false, deleteArmed = false;
 
   function load(){
     try{
@@ -421,7 +421,7 @@
     if(!state.notes.length){
       el.innerHTML = '<div class="empty"><div class="big">💭</div>'
         + '<p><b>Your head, emptied here.</b></p>'
-        + '<p>Dump the first idea above and press Enter.<br>It saves in this browser, instantly.</p></div>';
+        + '<p>Dump the first note above and press Enter.<br>It saves in this browser, instantly.</p></div>';
       return;
     }
     if(!items.length){
