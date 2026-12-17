@@ -500,6 +500,25 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
 .danger-zone input{flex:1;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);color:var(--ink)}
 #deleteAllBtn{background:var(--danger);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600}
 #deleteAllBtn:disabled{opacity:.4;cursor:not-allowed}
+
+.web-add{display:flex;gap:8px;padding:14px 14px 6px;position:sticky;top:0;background:var(--surface);z-index:2}
+.web-add input{flex:1;border:1px solid var(--line);border-radius:999px;padding:11px 16px;background:var(--surface);color:var(--ink);font-size:14px}
+.web-add input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.web-hint{padding:2px 18px 8px;color:var(--muted);font-size:12.5px}
+.web-chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 14px 12px;border-bottom:1px solid var(--line)}
+.web-chips button{border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted);font-size:12.5px}
+.web-chips button[aria-pressed="true"]{background:var(--sel);color:var(--ink);border-color:transparent;font-weight:700}
+.web-card{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-bottom:1px solid var(--line)}
+.web-card:hover{background:var(--hover)}
+.web-fav{width:28px;height:28px;border-radius:7px;flex:none;margin-top:2px}
+.web-main{flex:1;min-width:0}
+.web-main a{color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.web-main a:hover{color:var(--blue);text-decoration:underline}
+.web-host{color:var(--muted);font-size:12px}
+.web-desc{color:var(--muted);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.web-del{opacity:0;color:var(--muted);font-size:18px;padding:2px 6px;border-radius:50%}
+.web-card:hover .web-del{opacity:1}
+@media(hover:none){.web-del{opacity:.5}}
 </style>
 </head>
 <body data-view="list">
@@ -765,6 +784,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   var CATS = [
     { id:"all", label:"All", icon:"inbox" },
     { id:"pinned", label:"Pinned", icon:"push_pin" },
+    { id:"websites", label:"Great websites", icon:"language" },
     { id:"done", label:"Done", icon:"task_alt" },
     { id:"archive", label:"Archive", icon:"archive" },
     { id:"trash", label:"Trash", icon:"delete" }
@@ -918,6 +938,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(isDone(a)!==isDone(b)) return isDone(a)?1:-1;
     return b.updated-a.updated; }); }
   function matches(n){
+    if(category==="websites") return false;
     if(category==="trash") return !!n.trashed && queryMatch(n);
     if(n.trashed) return false;
     if(category==="archive"){ if(!n.archived) return false; }
@@ -950,7 +971,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     var hay=(n.title+" "+n.body+" "+subtasksOf(n).map(function(x){return x.text;}).join(" ")).toLowerCase();
     return hay.indexOf(query.toLowerCase())!==-1;
   }
-  function countFor(c){ return state.notes.filter(function(n){
+  function countFor(c){ if(c==="websites") return (state.websites||[]).length;
+    return state.notes.filter(function(n){
     if(c==="trash") return !!n.trashed;
     if(c==="archive") return !!n.archived && !n.trashed;
     if(n.trashed||n.archived) return false;
@@ -1045,7 +1067,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
         + '<span class="n">'+countFor(c.id)+'</span></button>';
     }
     $("catList").innerHTML =
-      CATS.slice(0,2).map(catBtn).join("")
+      CATS.slice(0,3).map(catBtn).join("")
       + '<div class="side-label">Life</div>'
       + AREAS.map(function(a){
           var cnt=state.notes.filter(function(n){return !n.trashed&&!n.archived&&areaOf(n)===a.id;}).length;
@@ -1063,7 +1085,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
             + subs;
         }).join("")
       + '<div class="side-label">Done</div>'
-      + CATS.slice(2).map(catBtn).join("");
+      + CATS.slice(3).map(catBtn).join("");
   }
   function checkedList(){ return Object.keys(checkedIds).filter(function(id){return checkedIds[id]&&noteById(id);}); }
   function renderMass(){
@@ -1106,8 +1128,75 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(!shown.length) html+='<p class="sub" style="margin-top:12px">No goals yet. New tab → Goal type.</p>';
     el.innerHTML=html+'</div>';
   }
+
+  var webCatFilter="All";
+  var WEB_CATS=[
+    ["AI",/\b(ai|gpt|chatgpt|claude|gemini|llm|machine learning|openai|anthropic)\b/],
+    ["Design",/\b(design|figma|ui|ux|font|color|icon|logo|photo|image|video)\b/],
+    ["Finance",/\b(stock|invest|bank|finance|money|trading|market|crypto|tax)\b/],
+    ["Developer",/\b(code|coding|developer|github|api|programming|software|devops|cloud)\b/],
+    ["Learning",/\b(learn|course|tutorial|education|study|book|school|university)\b/],
+    ["News",/\b(news|breaking|journal|times|post|daily|headlines)\b/],
+    ["Shopping",/\b(shop|store|buy|price|deal|amazon|product)\b/],
+    ["Health",/\b(health|doctor|fitness|gym|medical|sleep|nutrition)\b/],
+    ["Travel",/\b(travel|flight|hotel|trip|tour|destination)\b/],
+    ["Business",/\b(business|startup|marketing|sales|company|entrepreneur)\b/],
+    ["Tools",/\b(tool|converter|generator|calculator|online|free|app)\b/]
+  ];
+  function webCategory(text){
+    var t=text.toLowerCase();
+    for(var i=0;i<WEB_CATS.length;i++) if(WEB_CATS[i][1].test(t)) return WEB_CATS[i][0];
+    return "Other";
+  }
+  function renderWebsites(el){
+    var sites=(state.websites||[]).slice().sort(function(a,b){return b.added-a.added;});
+    var cats=["All"]; sites.forEach(function(w){ if(cats.indexOf(w.cat)===-1) cats.push(w.cat); });
+    if(cats.indexOf(webCatFilter)===-1) webCatFilter="All";
+    var shown=sites.filter(function(w){ return webCatFilter==="All"||w.cat===webCatFilter; });
+    el.innerHTML=
+      '<div class="web-add"><input id="webUrl" type="url" placeholder="Paste a website link…" autocomplete="off" />'
+      +'<button type="button" class="btn-blue" id="webAddBtn">Add</button></div>'
+      +'<div class="web-hint">Title, description and category are automatic.</div>'
+      +'<div class="web-chips">'+cats.map(function(c){
+          return '<button type="button" data-webcat="'+esc(c)+'" aria-pressed="'+(webCatFilter===c)+'">'+esc(c)+'</button>';
+        }).join("")+'</div>'
+      +(shown.length?shown.map(function(w){
+          var host=""; try{ host=new URL(w.url).hostname.replace(/^www\./,""); }catch(e){}
+          return '<div class="web-card">'
+            +'<img class="web-fav" src="https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64" alt="" />'
+            +'<div class="web-main"><a href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.title||host)+'</a>'
+            +'<div class="web-host">'+esc(host)+'</div>'
+            +(w.desc?'<div class="web-desc">'+esc(w.desc)+'</div>':'')
+            +'</div><span class="chip">'+esc(w.cat)+'</span>'
+            +'<button type="button" class="web-del" data-webdel="'+w.id+'" title="Remove" aria-label="Remove">×</button></div>';
+        }).join("")
+        :'<div class="empty"><span class="ms">language</span><b>No websites yet.</b>Paste a link above.</div>');
+  }
+  function addWebsite(raw){
+    var url=(raw||"").trim(); if(!url) return;
+    if(!/^https?:\/\//i.test(url)) url="https://"+url;
+    var host=""; try{ host=new URL(url).hostname; }catch(e){ toast("That link looks wrong"); return; }
+    state.websites=state.websites||[];
+    if(state.websites.some(function(w){return w.url===url;})){ toast("Already saved"); return; }
+    toast("Fetching website…");
+    fetch("https://api.microlink.io?url="+encodeURIComponent(url))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var d=(j&&j.data)||{};
+        var title=d.title||host, desc=(d.description||"").slice(0,220);
+        state.websites.push({id:uid(),url:url,title:title,desc:desc,
+          cat:webCategory(title+" "+desc+" "+host),added:Date.now()});
+        save(); renderList(); toast("Website saved");
+      })
+      .catch(function(){
+        state.websites.push({id:uid(),url:url,title:host,desc:"",
+          cat:webCategory(host),added:Date.now()});
+        save(); renderList(); toast("Website saved");
+      });
+  }
   function renderList(){
     renderCats(); renderMass();
+    if(category==="websites"){ renderWebsites($("noteList")); return; }
     if(group==="tracker"){ renderTracker($("noteList")); return; }
     var items=sorted().filter(matches), el=$("noteList");
     if(!state.notes.length){
@@ -1151,6 +1240,12 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     renderList(); renderEditor();
   }
   $("noteList").addEventListener("click",function(e){
+    if(e.target.closest("#webAddBtn")){ addWebsite($("webUrl").value); return; }
+    var wc=e.target.closest("[data-webcat]");
+    if(wc){ webCatFilter=wc.dataset.webcat; renderList(); return; }
+    var wd=e.target.closest("[data-webdel]");
+    if(wd){ state.websites=(state.websites||[]).filter(function(w){return w.id!==wd.dataset.webdel;});
+      save(); renderList(); toast("Website removed"); return; }
     var g=e.target.closest("[data-trkgoal]");
     if(g){ openItem(g.dataset.trkgoal); return; }
     var ng=e.target.closest("[data-newgoal]");
@@ -1285,6 +1380,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     openItem(row.dataset.id);
   });
   $("noteList").addEventListener("keydown",function(e){
+    if(e.target.id==="webUrl"&&e.key==="Enter"){ addWebsite(e.target.value); return; }
     if(e.key!=="Enter") return;
     var row=e.target.closest(".row"); if(!row) return;
     openItem(row.dataset.id);
@@ -2069,7 +2165,7 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     $("deleteAllBtn").disabled=this.value.trim()!=="DELETE"; });
   $("deleteAllBtn").addEventListener("click",function(){
     if($("deleteConfirm").value.trim()!=="DELETE") return;
-    state.notes=[]; state.chat=[]; state.subcats=[]; state.openTabs=[];
+    state.notes=[]; state.websites=[]; state.chat=[]; state.subcats=[]; state.openTabs=[];
     state.draft=null; state.key=""; selectedId=null; checkedIds={};
     save(); $("deleteConfirm").value=""; $("deleteAllBtn").disabled=true;
     $("settingsPanel").hidden=true;
