@@ -1143,16 +1143,30 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     ["Business",/\b(business|startup|marketing|sales|company|entrepreneur)\b/],
     ["Tools",/\b(tool|converter|generator|calculator|online|free|app)\b/]
   ];
+  var WEB_KNOWN={ "figma.com":"Design","canva.com":"Design","dribbble.com":"Design",
+    "github.com":"Developer","stackoverflow.com":"Developer","developer.mozilla.org":"Developer",
+    "chatgpt.com":"AI","openai.com":"AI","claude.ai":"AI","gemini.google.com":"AI",
+    "youtube.com":"Learning","coursera.org":"Learning","udemy.com":"Learning",
+    "amazon.ca":"Shopping","amazon.com":"Shopping","booking.com":"Travel","airbnb.ca":"Travel" };
   function webCategory(text){
     var t=text.toLowerCase();
-    for(var i=0;i<WEB_CATS.length;i++) if(WEB_CATS[i][1].test(t)) return WEB_CATS[i][0];
-    return "Other";
+    for(var host in WEB_KNOWN) if(t.indexOf(host)>-1) return WEB_KNOWN[host];
+    var best="Other",bestScore=0;
+    for(var i=0;i<WEB_CATS.length;i++){
+      var re=new RegExp(WEB_CATS[i][1].source,"g"),m=t.match(re),score=m?m.length:0;
+      /* one passing "AI" mention should not beat the site's real topic */
+      if(WEB_CATS[i][0]==="AI"&&score<2) score=0;
+      if(score>bestScore){bestScore=score;best=WEB_CATS[i][0];}
+    }
+    return best;
   }
   function renderWebsites(el){
     var sites=(state.websites||[]).slice().sort(function(a,b){return b.added-a.added;});
     var cats=["All"]; sites.forEach(function(w){ if(cats.indexOf(w.cat)===-1) cats.push(w.cat); });
     if(cats.indexOf(webCatFilter)===-1) webCatFilter="All";
-    var shown=sites.filter(function(w){ return webCatFilter==="All"||w.cat===webCatFilter; });
+    var q=query.toLowerCase();
+    var shown=sites.filter(function(w){ return (webCatFilter==="All"||w.cat===webCatFilter)
+      &&(!q||(w.title+" "+w.desc+" "+w.url+" "+w.cat).toLowerCase().indexOf(q)>-1); });
     el.innerHTML=
       '<div class="web-add"><input id="webUrl" type="url" placeholder="Paste a website link…" autocomplete="off" />'
       +'<button type="button" class="btn-blue" id="webAddBtn">Add</button></div>'
@@ -1177,7 +1191,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
     if(!/^https?:\/\//i.test(url)) url="https://"+url;
     var host=""; try{ host=new URL(url).hostname; }catch(e){ toast("That link looks wrong"); return; }
     state.websites=state.websites||[];
-    if(state.websites.some(function(w){return w.url===url;})){ toast("Already saved"); return; }
+    var norm=function(u){try{var x=new URL(u);return x.hostname.replace(/^www\./,"")+x.pathname.replace(/\/$/,"");}catch(e){return u;}};
+    if(state.websites.some(function(w){return norm(w.url)===norm(url);})){ toast("Already saved"); return; }
     toast("Fetching website…");
     fetch("https://api.microlink.io?url="+encodeURIComponent(url))
       .then(function(r){ return r.json(); })
@@ -1960,7 +1975,8 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
   }
   $("exportBtn").addEventListener("click",function(){
     download("scratchpad-backup.json",JSON.stringify(
-      {app:"scratchpad",exported:new Date().toISOString(),notes:state.notes},null,2),
+      {app:"scratchpad",exported:new Date().toISOString(),notes:state.notes,
+       websites:state.websites||[],subcats:state.subcats||[]},null,2),
       "application/json");
     toast("Backup downloaded");
   });
@@ -1981,7 +1997,20 @@ table.tbl input:focus{outline:2px solid var(--blue);border-radius:6px}
           created:n.created||Date.now(),updated:n.updated||Date.now()});
         added++;
       });
-      save(); syncSelection(); toast(added+" entries restored ✓");
+      var webAdded=0;
+      if(Array.isArray(data.websites)){
+        state.websites=state.websites||[];
+        data.websites.forEach(function(w){
+          if(!w||typeof w.url!=="string") return;
+          if(state.websites.some(function(x){return x.url===w.url;})) return;
+          state.websites.push({id:uid(),url:w.url,title:w.title||w.url,
+            desc:typeof w.desc==="string"?w.desc:"",cat:w.cat||"Other",added:w.added||Date.now()});
+          webAdded++;
+        });
+      }
+      if(Array.isArray(data.subcats)&&!(state.subcats||[]).length) state.subcats=data.subcats;
+      save(); syncSelection();
+      toast(added+" entries"+(webAdded?" + "+webAdded+" websites":"")+" restored ✓");
     }).catch(function(){ toast("That file is not a Scratchpad backup"); });
   });
   $("downloadBtn").addEventListener("click",function(){
